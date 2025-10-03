@@ -66,7 +66,8 @@
     - Offline-zu-Online Synchronisation implementieren
     - _Requirements: 1.2, 2.1, 3.1, 4.2_
 
-- [ ] 4. State Management mit Provider einrichten
+- [x] 4. State Management mit Provider einrichten
+
 
 
   - [x] 4.1 AppStateNotifier mit ChangeNotifier erstellen
@@ -85,20 +86,29 @@
     - State Persistence beim App-Start mit initState laden
     - _Requirements: 6.1, 4.1_
 
-- [ ] 5. UI Widgets entwickeln
+
+- [x] 5. UI Widgets entwickeln
+
+
+
+
+
   - [ ] 5.1 ActionButton Widget implementieren
     - Wiederverwendbarer ElevatedButton mit ButtonSize enum und isEnabled
     - Material Design Styling für große und mittlere Buttons
     - onPressed VoidCallback-Handling
+
     - _Requirements: 6.2, 6.3_
 
-  - [ ] 5.2 MainScreen Widget erstellen
+  - [x] 5.2 MainScreen Widget erstellen
+
     - Scaffold mit dynamischer Button-Anzeige basierend auf WorkStatus
     - Consumer Widget für AppStateNotifier-Zugriff
     - AnimatedContainer für Button-Übergänge implementieren
     - _Requirements: 1.1, 1.3, 2.2, 3.2, 6.2, 6.3_
 
-  - [ ] 5.3 Loading und Error UI Widgets hinzufügen
+  - [x] 5.3 Loading und Error UI Widgets hinzufügen
+
     - CircularProgressIndicator während GPS-Abruf
     - SnackBar für GPS und Network-Probleme
     - Offline-Status mit Icon und Text-Indikator

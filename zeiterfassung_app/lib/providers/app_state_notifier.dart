@@ -108,9 +108,4 @@ class AppStateNotifier extends ChangeNotifier {
       _startBackgroundSync();
     });
   }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
 }
