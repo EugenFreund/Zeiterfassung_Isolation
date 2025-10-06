@@ -68,7 +68,7 @@ class TimeService {
       case ActionType.pauseStart:
         newStatus = WorkStatus.onBreak;
         break;
-      case ActionType.pauseEnd:
+      case ActionType.pauseEnde:
         newStatus = WorkStatus.working;
         break;
     }
@@ -87,7 +87,8 @@ class TimeService {
   }
 
   /// Synchronisiert ausstehende Einträge mit dem Backend
-  Future<void> syncPendingEntries() async {
+  /// [onEntryProcessed] wird nach jedem erfolgreich gesendeten Eintrag aufgerufen
+  Future<void> syncPendingEntries({Function()? onEntryProcessed}) async {
     final isOnline = await _networkService.isConnected();
     if (!isOnline) {
       return;
@@ -102,6 +103,8 @@ class TimeService {
       final success = await _networkService.sendTimeEntryWithRetry(entry);
       if (success) {
         await _storageService.removePendingEntry(entry.id);
+        // Callback nach jedem erfolgreichen Eintrag für UI-Update
+        onEntryProcessed?.call();
       }
     }
   }

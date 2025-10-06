@@ -1,0 +1,40 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Flutter: Debug on Android",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/zeiterfassung_app",
+      "deviceId": "emulator-5554",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Flutter: Debug on Android (Auto-select)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/zeiterfassung_app",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Flutter: Profile on Android",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/zeiterfassung_app",
+      "deviceId": "emulator-5554",
+      "flutterMode": "profile"
+    },
+    {
+      "name": "Flutter: Release on Android",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/zeiterfassung_app",
+      "deviceId": "emulator-5554",
+      "flutterMode": "release"
+    }
+  ]
+}

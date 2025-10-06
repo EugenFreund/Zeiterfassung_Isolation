@@ -131,7 +131,7 @@ class MainScreen extends StatelessWidget {
             ActionButton(
               title: 'Pause beenden',
               size: ButtonSize.medium,
-              onPressed: () => notifier.recordAction(ActionType.pauseEnd),
+              onPressed: () => notifier.recordAction(ActionType.pauseEnde),
             ),
           ],
         );

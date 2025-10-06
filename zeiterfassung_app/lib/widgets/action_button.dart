@@ -39,10 +39,7 @@ class ActionButton extends StatelessWidget {
         ),
         child: Text(
           title,
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
         ),
       ),
     );

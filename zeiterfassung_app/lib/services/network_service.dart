@@ -26,10 +26,9 @@ class NetworkService {
     try {
       final headers = {'Content-Type': 'application/json'};
 
-      // Füge API Key hinzu, falls vorhanden
+      // Füge API Key hinzu, falls vorhanden (X-API-Key Header)
       if (apiKey != null && apiKey!.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $apiKey';
-        // Alternativ: headers['X-API-Key'] = apiKey;
+        headers['X-API-Key'] = apiKey!;
       }
 
       final response = await _client

@@ -29,7 +29,8 @@ class AppState {
       currentLocation: currentLocation ?? this.currentLocation,
       isLoading: isLoading ?? this.isLoading,
       error: error ?? this.error,
-      pendingEntries: pendingEntries ?? this.pendingEntries,
+      // Erstelle immer eine neue Liste, damit Flutter die Änderung erkennt
+      pendingEntries: pendingEntries != null ? List.from(pendingEntries) : this.pendingEntries,
     );
   }
 }

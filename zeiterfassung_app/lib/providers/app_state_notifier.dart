@@ -35,6 +35,11 @@ class AppStateNotifier extends ChangeNotifier {
         isLoading: false,
       ));
 
+      // Versuche sofort ausstehende Einträge zu senden
+      if (pendingEntries.isNotEmpty) {
+        await syncPendingEntries();
+      }
+
       // Starte Background-Synchronisation
       _startBackgroundSync();
     } catch (e) {
@@ -74,14 +79,16 @@ class AppStateNotifier extends ChangeNotifier {
   /// Synchronisiert ausstehende Einträge
   Future<void> syncPendingEntries() async {
     try {
-      await _timeService.syncPendingEntries();
-
-      // Lade aktualisierte ausstehende Einträge
-      final pendingEntries = await _storageService.getPendingEntries();
-
-      _updateState(_state.copyWith(
-        pendingEntries: pendingEntries,
-      ));
+      await _timeService.syncPendingEntries(
+        onEntryProcessed: () async {
+          // UI-Update nach jedem erfolgreich gesendeten Eintrag
+          final pendingEntries = await _storageService.getPendingEntries();
+          
+          _updateState(_state.copyWith(
+            pendingEntries: List.from(pendingEntries),
+          ));
+        },
+      );
     } catch (e) {
       _updateState(_state.copyWith(
         error: 'Fehler bei der Synchronisation: $e',

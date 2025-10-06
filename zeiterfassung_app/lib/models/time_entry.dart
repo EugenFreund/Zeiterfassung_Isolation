@@ -20,20 +20,18 @@ class TimeEntry {
   });
 
   Map<String, dynamic> toJson() => {
-        'timestamp': timestamp,
-        'aktion': aktion.name,
-        'latitude': latitude,
-        'longitude': longitude,
-        'mitarbeiter_id': mitarbeiterId,
-      };
+    'timestamp': timestamp,
+    'aktion': aktion.name,
+    'latitude': latitude,
+    'longitude': longitude,
+    'mitarbeiter_id': mitarbeiterId,
+  };
 
   factory TimeEntry.fromJson(Map<String, dynamic> json, String id) {
     return TimeEntry(
       id: id,
       timestamp: json['timestamp'] as String,
-      aktion: ActionType.values.firstWhere(
-        (e) => e.name == json['aktion'],
-      ),
+      aktion: ActionType.values.firstWhere((e) => e.name == json['aktion']),
       latitude: json['latitude'] as String,
       longitude: json['longitude'] as String,
       mitarbeiterId: json['mitarbeiter_id'] as String,

@@ -15,10 +15,10 @@ void main() async {
   // Initialisiere Services
   final storageService = await StorageService.create();
   final gpsService = GPSService();
-  
+
   // Fordere GPS-Berechtigungen beim Start an
   await gpsService.requestPermissions();
-  
+
   final networkService = NetworkService(
     webhookUrl: Secrets.webhookUrl,
     apiKey: Secrets.apiKey,
