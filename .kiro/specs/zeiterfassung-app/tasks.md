@@ -93,7 +93,8 @@
 
 
 
-  - [ ] 5.1 ActionButton Widget implementieren
+  - [x] 5.1 ActionButton Widget implementieren
+
     - Wiederverwendbarer ElevatedButton mit ButtonSize enum und isEnabled
     - Material Design Styling für große und mittlere Buttons
     - onPressed VoidCallback-Handling
@@ -114,33 +115,48 @@
     - Offline-Status mit Icon und Text-Indikator
     - _Requirements: 6.4, 7.3_
 
-- [ ] 6. App Integration und Workflow implementieren
-  - [ ] 6.1 Hauptapp-Logik in main.dart integrieren
+- [x] 6. App Integration und Workflow implementieren
+
+  - [x] 6.1 Hauptapp-Logik in main.dart integrieren
+
+
     - MaterialApp mit ChangeNotifierProvider um MainScreen wrappen
     - Permissions beim App-Start mit initState anfordern
     - Background-Synchronisation mit Timer einrichten
     - _Requirements: 1.1, 7.2, 4.2_
 
-  - [ ] 6.2 Action-Handling für alle Zeiterfassungs-Buttons
+  - [x] 6.2 Action-Handling für alle Zeiterfassungs-Buttons
+
     - "Kommen" Button Funktionalität mit GPS und Backend-Call
     - "Gehen" Button mit WorkStatus-Reset zu notStarted
     - "Pause starten/beenden" Toggle-Logik zwischen working und onBreak
     - _Requirements: 1.2, 2.1, 2.3, 3.1_
 
-  - [ ] 6.3 Offline-Synchronisation und Error Recovery
+
+
+  - [x] 6.3 Offline-Synchronisation und Error Recovery
+
     - Pending Entries automatisch senden bei Verbindung mit connectivity_plus
     - Failed Entries Retry-Logik mit Timer
     - Network Status Monitoring und UI-Updates
     - _Requirements: 4.2, 4.4, 5.4_
 
-- [ ] 7. App-Konfiguration und Build-Setup
-  - [ ] 7.1 Umgebungskonfiguration implementieren
+
+- [x] 7. App-Konfiguration und Build-Setup
+
+
+
+  - [x] 7.1 Umgebungskonfiguration implementieren
+
+
     - Mitarbeiter-ID Konfiguration in SharedPreferences
     - Backend-Webhook-URL als const String oder Environment Variable
     - Development/Production Build-Konfiguration mit --dart-define
     - _Requirements: 5.2_
 
-  - [ ] 7.2 Android und iOS Build-Konfiguration
+  - [x] 7.2 Android und iOS Build-Konfiguration
+
+
     - Android Permissions in android/app/src/main/AndroidManifest.xml
     - iOS Permissions in ios/Runner/Info.plist
     - Build-Scripts für `flutter build apk` und `flutter build ios`

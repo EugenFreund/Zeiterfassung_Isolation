@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'config/app_config.dart';
+import 'config/secrets.dart';
 import 'providers/app_state_notifier.dart';
 import 'services/storage_service.dart';
 import 'services/gps_service.dart';
@@ -13,14 +15,19 @@ void main() async {
   // Initialisiere Services
   final storageService = await StorageService.create();
   final gpsService = GPSService();
+  
+  // Fordere GPS-Berechtigungen beim Start an
+  await gpsService.requestPermissions();
+  
   final networkService = NetworkService(
-    webhookUrl: 'https://your-webhook-url.com/api/timeentry',
+    webhookUrl: Secrets.webhookUrl,
+    apiKey: Secrets.apiKey,
   );
   final timeService = TimeService(
     storageService: storageService,
     gpsService: gpsService,
     networkService: networkService,
-    mitarbeiterId: 'MITARBEITER_ID', // TODO: Aus Konfiguration laden
+    mitarbeiterId: AppConfig.mitarbeiterId,
   );
 
   // Erstelle AppStateNotifier

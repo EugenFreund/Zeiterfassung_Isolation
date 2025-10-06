@@ -5,12 +5,11 @@ import '../models/time_entry.dart';
 
 class NetworkService {
   final String webhookUrl;
+  final String? apiKey;
   final http.Client _client;
 
-  NetworkService({
-    required this.webhookUrl,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  NetworkService({required this.webhookUrl, this.apiKey, http.Client? client})
+    : _client = client ?? http.Client();
 
   /// Prüft ob eine Internetverbindung verfügbar ist
   Future<bool> isConnected() async {
@@ -25,18 +24,26 @@ class NetworkService {
   /// Sendet einen TimeEntry an das Backend
   Future<bool> sendTimeEntry(TimeEntry entry) async {
     try {
-      final response = await _client.post(
-        Uri.parse(webhookUrl),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: json.encode(entry.toJson()),
-      ).timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {
-          throw Exception('Request timeout');
-        },
-      );
+      final headers = {'Content-Type': 'application/json'};
+
+      // Füge API Key hinzu, falls vorhanden
+      if (apiKey != null && apiKey!.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $apiKey';
+        // Alternativ: headers['X-API-Key'] = apiKey;
+      }
+
+      final response = await _client
+          .post(
+            Uri.parse(webhookUrl),
+            headers: headers,
+            body: json.encode(entry.toJson()),
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              throw Exception('Request timeout');
+            },
+          );
 
       return response.statusCode >= 200 && response.statusCode < 300;
     } catch (e) {
