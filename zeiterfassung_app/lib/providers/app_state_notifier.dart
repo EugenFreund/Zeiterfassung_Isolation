@@ -52,25 +52,32 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Zeichnet eine Aktion auf
   Future<void> recordAction(ActionType action) async {
-    _updateState(_state.copyWith(isLoading: true, error: null));
+    // Kein isLoading mehr - User kann sofort weiterarbeiten
+    _updateState(_state.copyWith(error: null));
 
     try {
-      await _timeService.recordAction(action);
+      await _timeService.recordAction(
+        action,
+        onBackgroundSyncComplete: () async {
+          // Erfolgreich versendet - nichts zu tun (keine pending entries)
+        },
+        onBackgroundSyncFailed: () async {
+          // Versand fehlgeschlagen - zeige Orange-Meldung
+          final pendingEntries = await _storageService.getPendingEntries();
+          _updateState(_state.copyWith(
+            pendingEntries: List.from(pendingEntries),
+          ));
+        },
+      );
 
       // Aktualisiere WorkStatus
       final newWorkStatus = await _timeService.getWorkStatus();
-      
-      // Lade aktualisierte ausstehende Einträge
-      final pendingEntries = await _storageService.getPendingEntries();
 
       _updateState(_state.copyWith(
         workStatus: newWorkStatus,
-        pendingEntries: pendingEntries,
-        isLoading: false,
       ));
     } catch (e) {
       _updateState(_state.copyWith(
-        isLoading: false,
         error: 'Fehler beim Aufzeichnen der Aktion: $e',
       ));
     }
