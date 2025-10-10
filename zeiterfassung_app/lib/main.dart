@@ -3,11 +3,15 @@ import 'package:provider/provider.dart';
 import 'config/app_config.dart';
 import 'config/secrets.dart';
 import 'providers/app_state_notifier.dart';
+import 'providers/auth_state_notifier.dart';
 import 'services/storage_service.dart';
 import 'services/gps_service.dart';
 import 'services/network_service.dart';
 import 'services/time_service.dart';
-import 'widgets/main_screen.dart';
+import 'services/secure_storage_service.dart';
+import 'services/auth_service.dart';
+import 'services/profile_service.dart';
+import 'widgets/auth_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,15 +23,40 @@ void main() async {
   // Fordere GPS-Berechtigungen beim Start an
   await gpsService.requestPermissions();
 
+  // Initialisiere Auth-Services
+  final secureStorageService = SecureStorageService();
   final networkService = NetworkService(
     webhookUrl: Secrets.webhookUrl,
     apiKey: Secrets.apiKey,
+    verifyUserUrl: Secrets.verifyUserUrl,
+    setPasswordUrl: Secrets.setPasswordUrl,
   );
+
+  final authService = AuthService(
+    networkService: networkService,
+    secureStorageService: secureStorageService,
+  );
+
+  final profileService = ProfileService(
+    secureStorageService: secureStorageService,
+  );
+
+  // Erstelle AuthStateNotifier
+  final authStateNotifier = AuthStateNotifier(
+    authService: authService,
+    profileService: profileService,
+  );
+
+  // Initialisiere Auth-State
+  await authStateNotifier.initialize();
+
+  // TimeService wird später mit userId aus Profil initialisiert
   final timeService = TimeService(
     storageService: storageService,
     gpsService: gpsService,
     networkService: networkService,
-    mitarbeiterId: AppConfig.mitarbeiterId,
+    mitarbeiterId:
+        AppConfig.mitarbeiterId, // Fallback, wird durch Profil ersetzt
   );
 
   // Erstelle AppStateNotifier
@@ -36,28 +65,41 @@ void main() async {
     storageService: storageService,
   );
 
-  // Initialisiere State
+  // Initialisiere App State
   await appStateNotifier.initialize();
 
-  runApp(MyApp(appStateNotifier: appStateNotifier));
+  runApp(
+    MyApp(
+      appStateNotifier: appStateNotifier,
+      authStateNotifier: authStateNotifier,
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
   final AppStateNotifier appStateNotifier;
+  final AuthStateNotifier authStateNotifier;
 
-  const MyApp({super.key, required this.appStateNotifier});
+  const MyApp({
+    super.key,
+    required this.appStateNotifier,
+    required this.authStateNotifier,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: appStateNotifier,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: authStateNotifier),
+        ChangeNotifierProvider.value(value: appStateNotifier),
+      ],
       child: MaterialApp(
         title: 'Zeiterfassung',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
           useMaterial3: true,
         ),
-        home: const MainScreen(),
+        home: const AuthGate(),
       ),
     );
   }

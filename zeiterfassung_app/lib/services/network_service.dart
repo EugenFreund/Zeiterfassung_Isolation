@@ -2,14 +2,26 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/time_entry.dart';
+import '../models/auth_request.dart';
+import '../models/auth_response.dart';
+import '../models/password_setup_request.dart';
+import '../models/auth_exception.dart';
+import '../models/auth_error_type.dart';
 
 class NetworkService {
   final String webhookUrl;
   final String? apiKey;
+  final String? verifyUserUrl;
+  final String? setPasswordUrl;
   final http.Client _client;
 
-  NetworkService({required this.webhookUrl, this.apiKey, http.Client? client})
-    : _client = client ?? http.Client();
+  NetworkService({
+    required this.webhookUrl,
+    this.apiKey,
+    this.verifyUserUrl,
+    this.setPasswordUrl,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
 
   /// Prüft ob eine Internetverbindung verfügbar ist
   Future<bool> isConnected() async {
@@ -88,6 +100,196 @@ class NetworkService {
     }
 
     return failedIds;
+  }
+
+  /// Verifiziert einen Benutzer über das Backend
+  ///
+  /// Sendet Vorname, Nachname und Initial-Passwort zur Verifizierung
+  /// Wirft AuthException bei Fehlern
+  Future<AuthResponse> verifyUser(AuthRequest request) async {
+    if (verifyUserUrl == null || verifyUserUrl!.isEmpty) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Verify User URL ist nicht konfiguriert',
+      );
+    }
+
+    try {
+      final headers = {'Content-Type': 'application/json'};
+
+      if (apiKey != null && apiKey!.isNotEmpty) {
+        headers['X-API-Key'] = apiKey!;
+      }
+
+      final requestBody = json.encode(request.toJson());
+
+      // Debug-Ausgabe
+      print('🔵 [AUTH] Sende Verifizierungs-Request:');
+      print('   URL: $verifyUserUrl');
+      print('   Body: $requestBody');
+
+      final response = await _client
+          .post(Uri.parse(verifyUserUrl!), headers: headers, body: requestBody)
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              print('🔴 [AUTH] Request Timeout!');
+              throw AuthException(
+                AuthErrorType.networkError,
+                'Request timeout nach 10 Sekunden',
+              );
+            },
+          );
+
+      // Debug-Ausgabe Response
+      print('🟢 [AUTH] Response erhalten:');
+      print('   Status: ${response.statusCode}');
+      print('   Body: ${response.body}');
+
+      // Parse Response
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
+        return AuthResponse.fromJson(jsonResponse);
+      } else if (response.statusCode >= 400 && response.statusCode < 500) {
+        // Client-Fehler (z.B. ungültige Credentials)
+        final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
+        final authResponse = AuthResponse.fromJson(jsonResponse);
+
+        if (!authResponse.success) {
+          throw AuthException(
+            AuthErrorType.invalidCredentials,
+            authResponse.errorMessage ?? 'Ungültige Anmeldedaten',
+          );
+        }
+        return authResponse;
+      } else {
+        // Server-Fehler
+        throw AuthException(
+          AuthErrorType.serverError,
+          'Server-Fehler: ${response.statusCode}',
+        );
+      }
+    } on SocketException catch (e) {
+      throw AuthException(
+        AuthErrorType.networkError,
+        'Keine Internetverbindung',
+        e,
+      );
+    } on FormatException catch (e) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Ungültige Server-Antwort',
+        e,
+      );
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException(
+        AuthErrorType.unknown,
+        'Unbekannter Fehler bei der Verifizierung',
+        e,
+      );
+    }
+  }
+
+  /// Setzt ein neues Passwort für einen Benutzer
+  ///
+  /// Sendet userId und neues Passwort an das Backend
+  /// Gibt true zurück bei Erfolg, wirft AuthException bei Fehlern
+  Future<bool> setPassword(PasswordSetupRequest request) async {
+    if (setPasswordUrl == null || setPasswordUrl!.isEmpty) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Set Password URL ist nicht konfiguriert',
+      );
+    }
+
+    try {
+      final headers = {'Content-Type': 'application/json'};
+
+      if (apiKey != null && apiKey!.isNotEmpty) {
+        headers['X-API-Key'] = apiKey!;
+      }
+
+      final requestBody = json.encode(request.toJson());
+
+      // Debug-Ausgabe
+      print('🔵 [PASSWORD] Sende Password-Setup Request:');
+      print('   URL: $setPasswordUrl');
+      print('   Body: $requestBody');
+
+      final response = await _client
+          .post(Uri.parse(setPasswordUrl!), headers: headers, body: requestBody)
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              print('🔴 [PASSWORD] Request Timeout!');
+              throw AuthException(
+                AuthErrorType.networkError,
+                'Request timeout nach 10 Sekunden',
+              );
+            },
+          );
+
+      // Debug-Ausgabe Response
+      print('🟢 [PASSWORD] Response erhalten:');
+      print('   Status: ${response.statusCode}');
+      print('   Body: ${response.body}');
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
+        return jsonResponse['success'] == true;
+      } else if (response.statusCode == 404) {
+        // Webhook nicht gefunden
+        throw AuthException(
+          AuthErrorType.serverError,
+          'Webhook nicht gefunden. Bitte aktiviere den Workflow in n8n.',
+        );
+      } else if (response.statusCode >= 400 && response.statusCode < 500) {
+        // Client-Fehler (z.B. schwaches Passwort)
+        try {
+          final jsonResponse =
+              json.decode(response.body) as Map<String, dynamic>;
+          throw AuthException(
+            AuthErrorType.weakPassword,
+            jsonResponse['errorMessage'] ??
+                'Passwort entspricht nicht den Anforderungen',
+          );
+        } catch (e) {
+          // Wenn JSON-Parsing fehlschlägt
+          throw AuthException(
+            AuthErrorType.serverError,
+            'Ungültige Server-Antwort: ${response.statusCode}',
+          );
+        }
+      } else {
+        // Server-Fehler
+        throw AuthException(
+          AuthErrorType.serverError,
+          'Server-Fehler: ${response.statusCode}',
+        );
+      }
+    } on SocketException catch (e) {
+      throw AuthException(
+        AuthErrorType.networkError,
+        'Keine Internetverbindung',
+        e,
+      );
+    } on FormatException catch (e) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Ungültige Server-Antwort',
+        e,
+      );
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException(
+        AuthErrorType.unknown,
+        'Unbekannter Fehler beim Setzen des Passworts',
+        e,
+      );
+    }
   }
 
   /// Dispose-Methode zum Aufräumen
