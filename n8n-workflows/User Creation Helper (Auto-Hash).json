@@ -1,0 +1,344 @@
+{
+  "createdAt": "2025-10-08T19:47:00.014Z",
+  "updatedAt": "2025-10-08T22:52:46.000Z",
+  "id": "cau2aOQPpwvOjMjo",
+  "name": "User Creation Helper (Auto-Hash)",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule - Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung Firma",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1611946432,
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung User",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+        },
+        "options": {}
+      },
+      "id": "sheets-read-all",
+      "name": "Google Sheets - Read All Users",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        432,
+        304
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A2Y6aSy7bgxrHWnr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung Firma",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1611946432,
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung User",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "first_name": "={{ $json.first_name }}",
+            "last_name": "={{ $json.last_name }}",
+            "email": "={{ $json.email }}",
+            "Klartext-Passwort": "={{ $json['Klartext-Passwort'] }}",
+            "initial_password_hash": "={{ $json.data }}",
+            "is_activated": "={{ $json.is_activated }}",
+            "created_at": "={{ $json.created_at }}",
+            "password_hash": "={{ $json.password_hash }}",
+            "updated_at": "={{ $now }}",
+            "userId": "={{ $json.userId }}"
+          },
+          "matchingColumns": [
+            "userId"
+          ],
+          "schema": [
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Klartext-Passwort",
+              "displayName": "Klartext-Passwort",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "initial_password_hash",
+              "displayName": "initial_password_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "password_hash",
+              "displayName": "password_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_activated",
+              "displayName": "is_activated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "sheets-update-hash",
+      "name": "Google Sheets - Update Hash",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        304
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A2Y6aSy7bgxrHWnr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "79a92e7c-5f28-4b0d-b2f6-817670ab9e42",
+              "leftValue": "={{ $json['Klartext-Passwort'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "90600602-aeaa-4d13-960b-74127fff1074",
+              "leftValue": "={{ $json.password_hash }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        304
+      ],
+      "id": "7ed45a65-32f2-4729-80da-60f733c603c6",
+      "name": "Filter - Only Unhashed"
+    },
+    {
+      "parameters": {
+        "value": "={{ $json['Klartext-Passwort'] }}",
+        "dataPropertyName": "=data"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        800,
+        304
+      ],
+      "id": "4fb80d0a-f61b-4396-8c21-875357e96b56",
+      "name": "Crypto"
+    }
+  ],
+  "connections": {
+    "Schedule - Every 5 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Read All Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Read All Users": {
+      "main": [
+        [
+          {
+            "node": "Filter - Only Unhashed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter - Only Unhashed": {
+      "main": [
+        [
+          {
+            "node": "Crypto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Update Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Update Hash": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "0d12a96a-866d-4ae6-8797-df06d0b9e5f4",
+  "triggerCount": 0,
+  "tags": []
+}

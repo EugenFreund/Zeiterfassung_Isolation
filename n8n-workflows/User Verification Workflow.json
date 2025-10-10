@@ -1,0 +1,589 @@
+{
+  "createdAt": "2025-10-06T20:05:25.462Z",
+  "updatedAt": "2025-10-08T22:54:47.000Z",
+  "id": "STQG9DOfzfQzmlZF",
+  "name": "User Verification Workflow",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "verify-user",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-verify",
+      "name": "Webhook - Verify User",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        304
+      ],
+      "webhookId": "verify-user",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JAUCEU7Nu75szsgj",
+          "name": "Header Auth Zeiterfassung Firma"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "firstName",
+              "name": "firstName",
+              "value": "={{ $json.body.firstName }}",
+              "type": "string"
+            },
+            {
+              "id": "lastName",
+              "name": "lastName",
+              "value": "={{ $json.body.lastName }}",
+              "type": "string"
+            },
+            {
+              "id": "initialPassword",
+              "name": "initialPassword",
+              "value": "={{ $json.body.initialPassword }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-extract-input",
+      "name": "Set - Extract Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        688,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Benutzer nicht gefunden\"} }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "respond-user-not-found",
+      "name": "Respond - User Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "already-activated",
+              "leftValue": "={{ $json.is_activated }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-already-activated",
+      "name": "IF - Already Activated?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Benutzer wurde bereits aktiviert\"} }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-already-activated",
+      "name": "Respond - Already Activated",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1568,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "23395766-68fe-4286-bd66-169a6892e133",
+              "leftValue": "={{ $json.initial_password_hash }}",
+              "rightValue": "={{ $json.data }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-password-match",
+      "name": "IF - Password Match?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"success\": true,\n  \"userId\": $json.userId,\n  \"email\": $json.email,\n  \"firstName\": $json.first_name,\n  \"lastName\": $json.last_name\n} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-success",
+      "name": "Respond - Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2000,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Falsches Initial-Passwort\"} }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "respond-wrong-password",
+      "name": "Respond - Wrong Password",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2000,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "value": "={{ $('Webhook - Verify User').item.json.body.initialPassword }}"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        304
+      ],
+      "id": "cf4376bc-038c-4744-8901-6ba2cfc93f3e",
+      "name": "Crypto"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung Firma",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1611946432,
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung User",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "first_name": "={{ $json.first_name }}",
+            "last_name": "={{ $json.last_name }}",
+            "email": "={{ $json.email }}",
+            "Klartext-Passwort": "={{ $json['Klartext-Passwort'] }}",
+            "initial_password_hash": "={{ $json.initial_password_hash }}",
+            "is_activated": "true",
+            "created_at": "={{ $json.created_at }}",
+            "password_hash": "={{ $json.password_hash }}",
+            "updated_at": "={{ $now }}",
+            "userId": "={{ $json.userId }}"
+          },
+          "matchingColumns": [
+            "userId"
+          ],
+          "schema": [
+            {
+              "id": "userId",
+              "displayName": "userId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Klartext-Passwort",
+              "displayName": "Klartext-Passwort",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "initial_password_hash",
+              "displayName": "initial_password_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "password_hash",
+              "displayName": "password_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_activated",
+              "displayName": "is_activated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2208,
+        304
+      ],
+      "id": "0d4ebb41-f5ed-4f8e-8a47-b33ea07bdaa3",
+      "name": "Update User",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A2Y6aSy7bgxrHWnr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung Firma",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1611946432,
+          "mode": "list",
+          "cachedResultName": "User Auth",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        912,
+        304
+      ],
+      "id": "dcf93fe7-d0e7-4f81-901c-60e1d06e9f88",
+      "name": "Get all Users",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A2Y6aSy7bgxrHWnr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d384e2eb-1bb7-49be-8578-46cd788f0957",
+              "leftValue": "={{ $json.first_name.toLowerCase() }}",
+              "rightValue": "={{ $('Webhook - Verify User').item.json.body.firstName.toLowerCase() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "6ea26ca6-6c50-4e43-b1b3-ecdd5803ef3d",
+              "leftValue": "={{ $json.last_name.toLowerCase() }}",
+              "rightValue": "={{ $('Webhook - Verify User').item.json.body.lastName.toLowerCase() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e9b3e3d9-58ce-4107-b405-be2d30e40dda",
+      "name": "IF - User exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        304
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - Verify User": {
+      "main": [
+        [
+          {
+            "node": "Set - Extract Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Extract Input": {
+      "main": [
+        [
+          {
+            "node": "Get all Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Already Activated?": {
+      "main": [
+        [
+          {
+            "node": "Respond - Already Activated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crypto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Password Match?": {
+      "main": [
+        [
+          {
+            "node": "Respond - Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Wrong Password",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto": {
+      "main": [
+        [
+          {
+            "node": "IF - Password Match?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond - Success": {
+      "main": [
+        [
+          {
+            "node": "Update User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all Users": {
+      "main": [
+        [
+          {
+            "node": "IF - User exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - User exists?": {
+      "main": [
+        [
+          {
+            "node": "IF - Already Activated?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - User Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "7faac7fd-8ad0-402d-8f74-70f85b9aa852",
+  "triggerCount": 0,
+  "tags": []
+}

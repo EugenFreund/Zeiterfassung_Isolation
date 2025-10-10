@@ -1,0 +1,459 @@
+{
+  "createdAt": "2025-10-06T13:56:52.047Z",
+  "updatedAt": "2025-10-08T18:42:03.000Z",
+  "id": "iKEsAkbSMwRi0f5l",
+  "name": "⏱️ Zeiterfassung mit GPS (DSGVO)",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zeiterfassung",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "30238947-8863-4e18-ad4e-e78eb1faffc6",
+      "name": "Webhook Empfang",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -160,
+        208
+      ],
+      "typeVersion": 2.1,
+      "webhookId": "zeiterfassung-webhook",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JAUCEU7Nu75szsgj",
+          "name": "Header Auth Zeiterfassung Firma"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const body = item.json.body || item.json;\n  \n  const required = ['mitarbeiter_id', 'aktion', 'timestamp', 'latitude', 'longitude'];\n  const missing = required.filter(field => !body[field]);\n  \n  if (missing.length > 0) {\n    results.push({\n      json: {\n        success: false,\n        error: `Fehlende Felder: ${missing.join(', ')}`,\n        receivedData: body\n      }\n    });\n    continue;\n  }\n  \n  const validActions = ['kommen', 'gehen', 'pauseStart', 'pauseEnde'];\n  if (!validActions.includes(body.aktion)) {\n    results.push({\n      json: {\n        success: false,\n        error: `Ungueltige Aktion: ${body.aktion}. Erlaubt: ${validActions.join(', ')}`,\n        receivedData: body\n      }\n    });\n    continue;\n  }\n  \n  const lat = parseFloat(body.latitude);\n  const lng = parseFloat(body.longitude);\n  \n  if (isNaN(lat) || lat < -90 || lat > 90) {\n    results.push({\n      json: {\n        success: false,\n        error: `Ungueltiger Breitengrad: ${body.latitude}`,\n        receivedData: body\n      }\n    });\n    continue;\n  }\n  \n  if (isNaN(lng) || lng < -180 || lng > 180) {\n    results.push({\n      json: {\n        success: false,\n        error: `Ungueltiger Laengengrad: ${body.longitude}`,\n        receivedData: body\n      }\n    });\n    continue;\n  }\n  \n  const timestamp = new Date(body.timestamp);\n  \n  if (isNaN(timestamp.getTime())) {\n    results.push({\n      json: {\n        success: false,\n        error: `Ungueltiger Timestamp: ${body.timestamp}`,\n        receivedData: body\n      }\n    });\n    continue;\n  }\n  \n  const germanTime = new Intl.DateTimeFormat('de-DE', {\n    timeZone: 'Europe/Berlin',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n    hour: '2-digit',\n    minute: '2-digit',\n    second: '2-digit'\n  }).format(timestamp);\n  \n  const [datePart, timePart] = germanTime.split(', ');\n  \n  const gpsLink = `https://www.google.com/maps?q=${lat},${lng}`;\n  \n  const aktionDeutsch = {\n    'kommen': 'Arbeitsbeginn',\n    'gehen': 'Arbeitsende',\n    'pauseStart': 'Pausenbeginn',\n    'pauseEnde': 'Pausenende'\n  }[body.aktion];\n  \n  results.push({\n    json: {\n      success: true,\n      mitarbeiter_id: body.mitarbeiter_id,\n      datum: datePart,\n      uhrzeit: timePart,\n      aktion: aktionDeutsch,\n      aktion_raw: body.aktion,\n      latitude: lat.toFixed(6),\n      longitude: lng.toFixed(6),\n      gps_link: gpsLink,\n      timestamp_iso: body.timestamp,\n      erfasst_am: new Date().toISOString(),\n      device_info: body.device_info || 'Unknown'\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "a3b7c125-814d-4635-8553-bd87c8ccb0f7",
+      "name": "Validierung & Verarbeitung",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        80,
+        112
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "fcf8789e-3739-4608-8ec5-9c2efadffd16",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "09829f7e-f238-429d-a07b-d3e244ce60b1",
+      "name": "Ist valide?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        304,
+        112
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung Firma",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Mitarbeiter-ID": "={{ $json.mitarbeiter_id }}",
+            "Uhrzeit": "={{ $json.uhrzeit }}",
+            "Datum": "={{ $json.datum }}",
+            "Aktion": "={{ $json.aktion_raw }}",
+            "GPS-Link": "={{ $json.gps_link }}",
+            "Erfasst am": "={{ $json.erfasst_am }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Mitarbeiter-ID",
+              "displayName": "Mitarbeiter-ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Datum",
+              "displayName": "Datum",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Uhrzeit",
+              "displayName": "Uhrzeit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Aktion",
+              "displayName": "Aktion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "GPS-Link",
+              "displayName": "GPS-Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Erfasst am",
+              "displayName": "Erfasst am",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8bf57820-c857-4fe6-8d2e-7db93eb4debf",
+      "name": "In Google Sheets speichern",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        528,
+        16
+      ],
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A2Y6aSy7bgxrHWnr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: true,\n      message: `✅ ${$input.first().json.Aktion} erfolgreich erfasst`,\n      details: {\n        mitarbeiter: $input.first().json[\"Mitarbeiter-ID\"],\n        datum: $input.first().json.Datum ,\n        uhrzeit: $input.first().json.Uhrzeit ,\n        aktion: $input.first().json.Aktion,\n        GPSLink: $input.first().json[\"GPS-Link\"]\n      },\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "4bca9deb-e951-48b7-b98e-9b185cf3e1a5",
+      "name": "Erfolgs-Antwort",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        736,
+        16
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.all()[0];\nconst now = new Date();\nconst germanTime = new Intl.DateTimeFormat('de-DE', {\n  timeZone: 'Europe/Berlin',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit'\n}).format(now);\n\nconst [datePart, timePart] = germanTime.split(', ');\n\nreturn [\n  {\n    json: {\n      success: false,\n      error: item.json.error,\n      message: '❌ Zeiterfassung fehlgeschlagen',\n      receivedData: item.json.receivedData,\n      timestamp: new Date().toISOString(),\n      // Für Fehler-Excel aufbereitet:\n      fehler_datum: datePart,\n      fehler_uhrzeit: timePart,\n      fehler_beschreibung: item.json.error,\n      empfangene_daten: JSON.stringify(item.json.receivedData, null, 2),\n      mitarbeiter_id: item.json.receivedData?.mitarbeiter_id || 'Unbekannt',\n      aktion: item.json.receivedData?.aktion || 'Unbekannt'\n    }\n  }\n];"
+      },
+      "id": "371cc1af-14bc-4081-836c-4064a954f668",
+      "name": "Fehler-Antwort vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        528,
+        208
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung Firma",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1741932060,
+          "mode": "list",
+          "cachedResultName": "Zeiterfassung Fehler",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1741932060"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fehler-Datum": "={{ $json.fehler_datum }}",
+            "Fehler-Uhrzeit": "={{ $json.fehler_uhrzeit }}",
+            "Mitarbeiter-ID": "={{ $json.mitarbeiter_id }}",
+            "Versuchte Aktion": "={{ $json.aktion }}",
+            "Fehlerbeschreibung": "={{ $json.fehler_beschreibung }}",
+            "Empfangene Daten": "={{ $json.empfangene_daten }}",
+            "Timestamp ISO": "={{ $json.timestamp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fehler-Datum",
+              "displayName": "Fehler-Datum",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fehler-Uhrzeit",
+              "displayName": "Fehler-Uhrzeit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mitarbeiter-ID",
+              "displayName": "Mitarbeiter-ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Versuchte Aktion",
+              "displayName": "Versuchte Aktion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fehlerbeschreibung",
+              "displayName": "Fehlerbeschreibung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Empfangene Daten",
+              "displayName": "Empfangene Daten",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp ISO",
+              "displayName": "Timestamp ISO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bfade5b2-10f8-4d83-963e-3a501482cad2",
+      "name": "Fehler in Excel speichern",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        736,
+        208
+      ],
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A2Y6aSy7bgxrHWnr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Finaler Response für Webhook\nconst item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: false,\n      error: item.json.error,\n      message: '❌ Zeiterfassung fehlgeschlagen (Fehler wurde protokolliert)',\n      receivedData: item.json.receivedData,\n      timestamp: item.json.timestamp\n    }\n  }\n];"
+      },
+      "id": "e908ac37-b0bd-4b55-aca9-905b2752ea6d",
+      "name": "Finale Fehler-Antwort",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        944,
+        208
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: true,\n      message: `✅ ${$input.first().json.Aktion} erfolgreich erfasst`,\n      details: {\n        mitarbeiter: $input.first().json[\"Mitarbeiter-ID\"],\n        datum: $input.first().json.Datum ,\n        uhrzeit: $input.first().json.Uhrzeit ,\n        aktion: $input.first().json.Aktion,\n        GPSLink: $input.first().json[\"GPS-Link\"]\n      },\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "5ed1e228-9d18-4010-a2d0-f89a41a4b4b1",
+      "name": "Erfolgs-Antwort1",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        80,
+        320
+      ],
+      "typeVersion": 2
+    }
+  ],
+  "connections": {
+    "Webhook Empfang": {
+      "main": [
+        [
+          {
+            "node": "Validierung & Verarbeitung",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Erfolgs-Antwort1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validierung & Verarbeitung": {
+      "main": [
+        [
+          {
+            "node": "Ist valide?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ist valide?": {
+      "main": [
+        [
+          {
+            "node": "In Google Sheets speichern",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fehler-Antwort vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In Google Sheets speichern": {
+      "main": [
+        [
+          {
+            "node": "Erfolgs-Antwort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fehler-Antwort vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Fehler in Excel speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fehler in Excel speichern": {
+      "main": [
+        [
+          {
+            "node": "Finale Fehler-Antwort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "timeSavedPerExecution": 5,
+    "errorWorkflow": "7pg4xZzoGhFo4KhM"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "10cd8994-77ce-43f1-81a5-16c97d3981ac",
+  "triggerCount": 1,
+  "tags": []
+}
