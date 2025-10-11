@@ -1,0 +1,223 @@
+{
+  "createdAt": "2025-10-11T23:14:55.490Z",
+  "updatedAt": "2025-10-11T23:14:55.490Z",
+  "id": "KjfHvuMyRZk2egc3",
+  "name": "Get User Time Entries",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "typeVersion": 2.1,
+      "webhookId": "get-time-entries",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JAUCEU7Nu75szsgj",
+          "name": "Header Auth Zeiterfassung Firma"
+        }
+      },
+      "name": "Webhook - Get Time Entries",
+      "id": "webhook-get-times",
+      "position": [
+        480,
+        304
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "get-time-entries",
+        "responseMode": "responseNode",
+        "httpMethod": "POST",
+        "authentication": "headerAuth"
+      }
+    },
+    {
+      "name": "Set - Extract Request",
+      "typeVersion": 3.4,
+      "id": "set-extract-request",
+      "position": [
+        688,
+        304
+      ],
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "mitarbeiterId",
+              "id": "mitarbeiterId",
+              "type": "string",
+              "value": "={{ $json.body.mitarbeiterId }}"
+            },
+            {
+              "name": "startDate",
+              "id": "startDate",
+              "type": "string",
+              "value": "={{ $json.body.startDate || '' }}"
+            },
+            {
+              "name": "endDate",
+              "id": "endDate",
+              "type": "string",
+              "value": "={{ $json.body.endDate || '' }}"
+            },
+            {
+              "name": "limit",
+              "id": "limit",
+              "type": "number",
+              "value": "={{ $json.body.limit || 50 }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Time Entries",
+      "typeVersion": 1,
+      "id": "get-time-entries",
+      "position": [
+        912,
+        304
+      ],
+      "type": "n8n-nodes-base.dataTable",
+      "parameters": {
+        "dataTableId": {
+          "mode": "list",
+          "cachedResultName": "zeiterfassung",
+          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/i1pemcRIBceYwFcZ",
+          "value": "i1pemcRIBceYwFcZ",
+          "__rl": true
+        },
+        "operation": "get",
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mitarbeiter_id",
+              "keyValue": "={{ $json.mitarbeiterId }}"
+            }
+          ]
+        },
+        "limit": "={{ $json.limit }}",
+        "sort": {
+          "fields": [
+            {
+              "fieldName": "erfasst_am",
+              "order": "DESC"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Process Time Entries",
+      "typeVersion": 2,
+      "id": "process-entries",
+      "position": [
+        1104,
+        304
+      ],
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst processedEntries = [];\n\nfor (const item of items) {\n  const entry = item.json;\n  \n  // Parse erfasst_am to get proper date/time\n  const erfasstAm = new Date(entry.erfasst_am);\n  \n  processedEntries.push({\n    id: entry.id || `${entry.mitarbeiter_id}_${entry.erfasst_am}`,\n    mitarbeiter_id: entry.mitarbeiter_id,\n    datum: entry.datum,\n    uhrzeit: entry.uhrzeit,\n    aktion: entry.aktion,\n    gps_link: entry.gps_link,\n    latitude: entry.latitiude || entry.latitude, // Handle typo in field name\n    longitude: entry.longitude,\n    erfasst_am: entry.erfasst_am,\n    erfasst_am_formatted: erfasstAm.toLocaleString('de-DE', {\n      timeZone: 'Europe/Berlin',\n      year: 'numeric',\n      month: '2-digit',\n      day: '2-digit',\n      hour: '2-digit',\n      minute: '2-digit'\n    })\n  });\n}\n\nreturn [{\n  json: {\n    success: true,\n    count: processedEntries.length,\n    entries: processedEntries\n  }\n}];\n"
+      }
+    },
+    {
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "name": "Respond - Success",
+      "id": "respond-success-times",
+      "position": [
+        1296,
+        304
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        },
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      }
+    },
+    {
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "name": "Respond - Error",
+      "id": "respond-error-times",
+      "position": [
+        1104,
+        112
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "options": {
+          "responseCode": 400
+        },
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Fehler beim Laden der Zeiteinträge\", \"count\": 0, \"entries\": []} }}"
+      }
+    }
+  ],
+  "connections": {
+    "Set - Extract Request": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Get Time Entries",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Time Entries": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Process Time Entries",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "type": "main",
+            "node": "Respond - Error",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Time Entries": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Respond - Success",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Get Time Entries": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Set - Extract Request",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "fcf6963e-c247-4260-8f6d-a88d944bd3e7",
+  "triggerCount": 0,
+  "tags": []
+}

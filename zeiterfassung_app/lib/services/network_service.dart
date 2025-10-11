@@ -8,6 +8,8 @@ import '../models/password_setup_request.dart';
 import '../models/user_check_request.dart';
 import '../models/user_check_response.dart';
 import '../models/login_request.dart';
+import '../models/time_entries_request.dart';
+import '../models/time_entry_response.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 
@@ -18,6 +20,7 @@ class NetworkService {
   final String? setPasswordUrl;
   final String? userCheckUrl;
   final String? userLoginUrl;
+  final String? getTimeEntriesUrl;
   final http.Client _client;
 
   NetworkService({
@@ -27,6 +30,7 @@ class NetworkService {
     this.setPasswordUrl,
     this.userCheckUrl,
     this.userLoginUrl,
+    this.getTimeEntriesUrl,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
@@ -462,6 +466,84 @@ class NetworkService {
       throw AuthException(
         AuthErrorType.unknown,
         'Unbekannter Fehler beim Login',
+        e,
+      );
+    }
+  }
+
+  /// Lädt Zeiteinträge für einen Benutzer
+  ///
+  /// Sendet mitarbeiterId und optionale Filter zur Abfrage
+  /// Wirft AuthException bei Fehlern
+  Future<TimeEntryResponse> getTimeEntries(TimeEntriesRequest request) async {
+    if (getTimeEntriesUrl == null || getTimeEntriesUrl!.isEmpty) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Get Time Entries URL ist nicht konfiguriert',
+      );
+    }
+
+    try {
+      final headers = {'Content-Type': 'application/json'};
+
+      if (apiKey != null && apiKey!.isNotEmpty) {
+        headers['X-API-Key'] = apiKey!;
+      }
+
+      final requestBody = json.encode(request.toJson());
+
+      // Debug-Ausgabe
+      print('🔵 [TIME_ENTRIES] Sende Time Entries Request:');
+      print('   URL: $getTimeEntriesUrl');
+      print('   Body: $requestBody');
+
+      final response = await _client
+          .post(Uri.parse(getTimeEntriesUrl!), headers: headers, body: requestBody)
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              print('🔴 [TIME_ENTRIES] Request Timeout!');
+              throw AuthException(
+                AuthErrorType.networkError,
+                'Request timeout nach 15 Sekunden',
+              );
+            },
+          );
+
+      // Debug-Ausgabe Response
+      print('🟢 [TIME_ENTRIES] Response erhalten:');
+      print('   Status: ${response.statusCode}');
+      print('   Body: ${response.body}');
+
+      // Parse Response
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
+        return TimeEntryResponse.fromJson(jsonResponse);
+      } else {
+        // Server-Fehler
+        throw AuthException(
+          AuthErrorType.serverError,
+          'Server-Fehler: ${response.statusCode}',
+        );
+      }
+    } on SocketException catch (e) {
+      throw AuthException(
+        AuthErrorType.networkError,
+        'Keine Internetverbindung',
+        e,
+      );
+    } on FormatException catch (e) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Ungültige Server-Antwort',
+        e,
+      );
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException(
+        AuthErrorType.unknown,
+        'Unbekannter Fehler beim Laden der Zeiteinträge',
         e,
       );
     }

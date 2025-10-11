@@ -32,6 +32,7 @@ void main() async {
     setPasswordUrl: Secrets.setPasswordUrl,
     userCheckUrl: Secrets.userCheckUrl,
     userLoginUrl: Secrets.userLoginUrl,
+    getTimeEntriesUrl: Secrets.getTimeEntriesUrl,
   );
 
   final authService = AuthService(
