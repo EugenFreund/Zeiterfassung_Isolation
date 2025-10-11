@@ -173,7 +173,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ {\n  \"success\": true,\n  \"userId\": $json.userId,\n  \"email\": $json.email,\n  \"firstName\": $json.first_name,\n  \"lastName\": $json.last_name\n} }}",
+        "responseBody": "={{ {\n  \"success\": true,\n  \"mitarbeiterId\": $json.mitarbeiter_id,\n  \"email\": $json.email,\n  \"firstName\": $json.first_name,\n  \"lastName\": $json.last_name\n} }}",
         "options": {
           "responseCode": 200
         }
@@ -221,20 +221,12 @@
     },
     {
       "parameters": {
+        "resource": "row",
         "operation": "update",
-        "documentId": {
+        "dataTableId": {
           "__rl": true,
-          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung Firma",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": 1611946432,
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung User",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+          "value": "mitarbeiter",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -242,31 +234,30 @@
             "first_name": "={{ $json.first_name }}",
             "last_name": "={{ $json.last_name }}",
             "email": "={{ $json.email }}",
-            "Klartext-Passwort": "={{ $json['Klartext-Passwort'] }}",
+            "klartext_passwort": "={{ $json.klartext_passwort }}",
             "initial_password_hash": "={{ $json.initial_password_hash }}",
             "is_activated": "true",
             "created_at": "={{ $json.created_at }}",
             "password_hash": "={{ $json.password_hash }}",
             "updated_at": "={{ $now }}",
-            "userId": "={{ $json.userId }}"
+            "mitarbeiter_id": "={{ $json.mitarbeiter_id }}"
           },
           "matchingColumns": [
-            "userId"
+            "mitarbeiter_id"
           ],
           "schema": [
             {
-              "id": "userId",
-              "displayName": "userId",
+              "id": "mitarbeiter_id",
+              "displayName": "Mitarbeiter ID",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
               "id": "first_name",
-              "displayName": "first_name",
+              "displayName": "Vorname",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -275,7 +266,7 @@
             },
             {
               "id": "last_name",
-              "displayName": "last_name",
+              "displayName": "Nachname",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -284,7 +275,7 @@
             },
             {
               "id": "email",
-              "displayName": "email",
+              "displayName": "Email",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -292,8 +283,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Klartext-Passwort",
-              "displayName": "Klartext-Passwort",
+              "id": "klartext_passwort",
+              "displayName": "Klartext Passwort",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -302,7 +293,7 @@
             },
             {
               "id": "initial_password_hash",
-              "displayName": "initial_password_hash",
+              "displayName": "Initial Password Hash",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -311,7 +302,7 @@
             },
             {
               "id": "password_hash",
-              "displayName": "password_hash",
+              "displayName": "Password Hash",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -320,7 +311,7 @@
             },
             {
               "id": "is_activated",
-              "displayName": "is_activated",
+              "displayName": "Ist Aktiviert",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -329,7 +320,7 @@
             },
             {
               "id": "created_at",
-              "displayName": "created_at",
+              "displayName": "Erstellt am",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -338,87 +329,45 @@
             },
             {
               "id": "updated_at",
-              "displayName": "updated_at",
+              "displayName": "Aktualisiert am",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
-            },
-            {
-              "id": "data",
-              "displayName": "data",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": true
-            },
-            {
-              "id": "row_number",
-              "displayName": "row_number",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "number",
-              "canBeUsedToMatch": true,
-              "readOnly": true,
-              "removed": true
             }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
+          ]
         },
         "options": {}
       },
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
       "position": [
         2208,
         304
       ],
       "id": "0d4ebb41-f5ed-4f8e-8a47-b33ea07bdaa3",
-      "name": "Update User",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "A2Y6aSy7bgxrHWnr",
-          "name": "Google Sheets account"
-        }
-      }
+      "name": "Update Mitarbeiter"
     },
     {
       "parameters": {
-        "documentId": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
           "__rl": true,
-          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung Firma",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": 1611946432,
-          "mode": "list",
-          "cachedResultName": "User Auth",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+          "value": "mitarbeiter",
+          "mode": "name"
         },
         "options": {}
       },
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
       "position": [
         912,
         304
       ],
       "id": "dcf93fe7-d0e7-4f81-901c-60e1d06e9f88",
-      "name": "Get all Users",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "A2Y6aSy7bgxrHWnr",
-          "name": "Google Sheets account"
-        }
-      }
+      "name": "Get all Mitarbeiter"
     },
     {
       "parameters": {
@@ -480,7 +429,7 @@
       "main": [
         [
           {
-            "node": "Get all Users",
+            "node": "Get all Mitarbeiter",
             "type": "main",
             "index": 0
           }
@@ -538,14 +487,14 @@
       "main": [
         [
           {
-            "node": "Update User",
+            "node": "Update Mitarbeiter",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Get all Users": {
+    "Get all Mitarbeiter": {
       "main": [
         [
           {

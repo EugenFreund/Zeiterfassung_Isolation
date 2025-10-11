@@ -2,7 +2,7 @@
   "createdAt": "2025-10-08T19:47:00.014Z",
   "updatedAt": "2025-10-08T22:52:46.000Z",
   "id": "cau2aOQPpwvOjMjo",
-  "name": "User Creation Helper (Auto-Hash)",
+  "name": "User Creation Helper",
   "active": false,
   "isArchived": false,
   "nodes": [
@@ -27,53 +27,32 @@
     },
     {
       "parameters": {
-        "documentId": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
           "__rl": true,
-          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung Firma",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": 1611946432,
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung User",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+          "value": "mitarbeiter",
+          "mode": "name"
         },
         "options": {}
       },
       "id": "sheets-read-all",
-      "name": "Google Sheets - Read All Users",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
+      "name": "DataTable - Read All Mitarbeiter",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
       "position": [
         432,
         304
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "A2Y6aSy7bgxrHWnr",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
+        "resource": "row",
         "operation": "update",
-        "documentId": {
+        "dataTableId": {
           "__rl": true,
-          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung Firma",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": 1611946432,
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung User",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1611946432"
+          "value": "mitarbeiter",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -81,31 +60,30 @@
             "first_name": "={{ $json.first_name }}",
             "last_name": "={{ $json.last_name }}",
             "email": "={{ $json.email }}",
-            "Klartext-Passwort": "={{ $json['Klartext-Passwort'] }}",
+            "klartext_passwort": "={{ $json.klartext_passwort }}",
             "initial_password_hash": "={{ $json.data }}",
             "is_activated": "={{ $json.is_activated }}",
             "created_at": "={{ $json.created_at }}",
             "password_hash": "={{ $json.password_hash }}",
             "updated_at": "={{ $now }}",
-            "userId": "={{ $json.userId }}"
+            "mitarbeiter_id": "={{ $json.mitarbeiter_id }}"
           },
           "matchingColumns": [
-            "userId"
+            "mitarbeiter_id"
           ],
           "schema": [
             {
-              "id": "userId",
-              "displayName": "userId",
+              "id": "mitarbeiter_id",
+              "displayName": "Mitarbeiter ID",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
               "id": "first_name",
-              "displayName": "first_name",
+              "displayName": "Vorname",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -114,7 +92,7 @@
             },
             {
               "id": "last_name",
-              "displayName": "last_name",
+              "displayName": "Nachname",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -123,7 +101,7 @@
             },
             {
               "id": "email",
-              "displayName": "email",
+              "displayName": "Email",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -131,8 +109,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Klartext-Passwort",
-              "displayName": "Klartext-Passwort",
+              "id": "klartext_passwort",
+              "displayName": "Klartext Passwort",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -141,7 +119,7 @@
             },
             {
               "id": "initial_password_hash",
-              "displayName": "initial_password_hash",
+              "displayName": "Initial Password Hash",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -150,7 +128,7 @@
             },
             {
               "id": "password_hash",
-              "displayName": "password_hash",
+              "displayName": "Password Hash",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -159,7 +137,7 @@
             },
             {
               "id": "is_activated",
-              "displayName": "is_activated",
+              "displayName": "Ist Aktiviert",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -168,7 +146,7 @@
             },
             {
               "id": "created_at",
-              "displayName": "created_at",
+              "displayName": "Erstellt am",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -177,44 +155,25 @@
             },
             {
               "id": "updated_at",
-              "displayName": "updated_at",
+              "displayName": "Aktualisiert am",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
-            },
-            {
-              "id": "row_number",
-              "displayName": "row_number",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "number",
-              "canBeUsedToMatch": true,
-              "readOnly": true,
-              "removed": true
             }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
+          ]
         },
         "options": {}
       },
       "id": "sheets-update-hash",
-      "name": "Google Sheets - Update Hash",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
+      "name": "DataTable - Update Hash",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
       "position": [
         960,
         304
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "A2Y6aSy7bgxrHWnr",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -228,7 +187,7 @@
           "conditions": [
             {
               "id": "79a92e7c-5f28-4b0d-b2f6-817670ab9e42",
-              "leftValue": "={{ $json['Klartext-Passwort'] }}",
+              "leftValue": "={{ $json.klartext_passwort }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -262,7 +221,7 @@
     },
     {
       "parameters": {
-        "value": "={{ $json['Klartext-Passwort'] }}",
+        "value": "={{ $json.klartext_passwort }}",
         "dataPropertyName": "=data"
       },
       "type": "n8n-nodes-base.crypto",
@@ -280,14 +239,14 @@
       "main": [
         [
           {
-            "node": "Google Sheets - Read All Users",
+            "node": "DataTable - Read All Mitarbeiter",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Google Sheets - Read All Users": {
+    "DataTable - Read All Mitarbeiter": {
       "main": [
         [
           {
@@ -313,14 +272,14 @@
       "main": [
         [
           {
-            "node": "Google Sheets - Update Hash",
+            "node": "DataTable - Update Hash",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Google Sheets - Update Hash": {
+    "DataTable - Update Hash": {
       "main": [
         []
       ]

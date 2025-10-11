@@ -2,7 +2,7 @@
   "createdAt": "2025-10-06T13:56:52.047Z",
   "updatedAt": "2025-10-08T18:42:03.000Z",
   "id": "iKEsAkbSMwRi0f5l",
-  "name": "⏱️ Zeiterfassung mit GPS (DSGVO)",
+  "name": "Zeiterfassung mit GPS",
   "active": true,
   "isArchived": false,
   "nodes": [
@@ -80,113 +80,111 @@
     },
     {
       "parameters": {
-        "operation": "append",
-        "documentId": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
           "__rl": true,
-          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung Firma",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=0"
+          "value": "zeiterfassung",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Mitarbeiter-ID": "={{ $json.mitarbeiter_id }}",
-            "Uhrzeit": "={{ $json.uhrzeit }}",
-            "Datum": "={{ $json.datum }}",
-            "Aktion": "={{ $json.aktion_raw }}",
-            "GPS-Link": "={{ $json.gps_link }}",
-            "Erfasst am": "={{ $json.erfasst_am }}"
+            "mitarbeiter_id": "={{ $json.mitarbeiter_id }}",
+            "datum": "={{ $json.datum }}",
+            "uhrzeit": "={{ $json.uhrzeit }}",
+            "aktion": "={{ $json.aktion_raw }}",
+            "gps_link": "={{ $json.gps_link }}",
+            "erfasst_am": "={{ $json.erfasst_am }}",
+            "latitude": "={{ $json.latitude }}",
+            "longitude": "={{ $json.longitude }}"
           },
           "matchingColumns": [],
           "schema": [
             {
-              "id": "Mitarbeiter-ID",
-              "displayName": "Mitarbeiter-ID",
+              "id": "mitarbeiter_id",
+              "displayName": "Mitarbeiter ID",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Datum",
+              "id": "datum",
               "displayName": "Datum",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Uhrzeit",
+              "id": "uhrzeit",
               "displayName": "Uhrzeit",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Aktion",
+              "id": "aktion",
               "displayName": "Aktion",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "GPS-Link",
-              "displayName": "GPS-Link",
+              "id": "gps_link",
+              "displayName": "GPS Link",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Erfasst am",
+              "id": "erfasst_am",
               "displayName": "Erfasst am",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latitude",
+              "displayName": "Latitude",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "longitude",
+              "displayName": "Longitude",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
             }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
+          ]
         },
         "options": {}
       },
       "id": "8bf57820-c857-4fe6-8d2e-7db93eb4debf",
-      "name": "In Google Sheets speichern",
-      "type": "n8n-nodes-base.googleSheets",
+      "name": "In DataTable speichern",
+      "type": "n8n-nodes-base.dataTable",
       "position": [
         528,
         16
       ],
-      "typeVersion": 4.7,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "A2Y6aSy7bgxrHWnr",
-          "name": "Google Sheets account"
-        }
-      }
+      "typeVersion": 1
     },
     {
       "parameters": {
@@ -216,124 +214,101 @@
     },
     {
       "parameters": {
-        "operation": "append",
-        "documentId": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
           "__rl": true,
-          "value": "1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g",
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung Firma",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": 1741932060,
-          "mode": "list",
-          "cachedResultName": "Zeiterfassung Fehler",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ncyzP4diswUTxelrMNjWaWmheBbg8BPU3Ts_Y3TGb2g/edit#gid=1741932060"
+          "value": "zeiterfassung_fehler",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Fehler-Datum": "={{ $json.fehler_datum }}",
-            "Fehler-Uhrzeit": "={{ $json.fehler_uhrzeit }}",
-            "Mitarbeiter-ID": "={{ $json.mitarbeiter_id }}",
-            "Versuchte Aktion": "={{ $json.aktion }}",
-            "Fehlerbeschreibung": "={{ $json.fehler_beschreibung }}",
-            "Empfangene Daten": "={{ $json.empfangene_daten }}",
-            "Timestamp ISO": "={{ $json.timestamp }}"
+            "fehler_datum": "={{ $json.fehler_datum }}",
+            "fehler_uhrzeit": "={{ $json.fehler_uhrzeit }}",
+            "mitarbeiter_id": "={{ $json.mitarbeiter_id }}",
+            "versuchte_aktion": "={{ $json.aktion }}",
+            "fehlerbeschreibung": "={{ $json.fehler_beschreibung }}",
+            "empfangene_daten": "={{ $json.empfangene_daten }}",
+            "timestamp_iso": "={{ $json.timestamp }}"
           },
           "matchingColumns": [],
           "schema": [
             {
-              "id": "Fehler-Datum",
-              "displayName": "Fehler-Datum",
+              "id": "fehler_datum",
+              "displayName": "Fehler Datum",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Fehler-Uhrzeit",
-              "displayName": "Fehler-Uhrzeit",
+              "id": "fehler_uhrzeit",
+              "displayName": "Fehler Uhrzeit",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Mitarbeiter-ID",
-              "displayName": "Mitarbeiter-ID",
+              "id": "mitarbeiter_id",
+              "displayName": "Mitarbeiter ID",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Versuchte Aktion",
+              "id": "versuchte_aktion",
               "displayName": "Versuchte Aktion",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Fehlerbeschreibung",
+              "id": "fehlerbeschreibung",
               "displayName": "Fehlerbeschreibung",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Empfangene Daten",
+              "id": "empfangene_daten",
               "displayName": "Empfangene Daten",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             },
             {
-              "id": "Timestamp ISO",
+              "id": "timestamp_iso",
               "displayName": "Timestamp ISO",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
+              "canBeUsedToMatch": true
             }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
+          ]
         },
         "options": {}
       },
       "id": "bfade5b2-10f8-4d83-963e-3a501482cad2",
-      "name": "Fehler in Excel speichern",
-      "type": "n8n-nodes-base.googleSheets",
+      "name": "Fehler in DataTable speichern",
+      "type": "n8n-nodes-base.dataTable",
       "position": [
         736,
         208
       ],
-      "typeVersion": 4.7,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "A2Y6aSy7bgxrHWnr",
-          "name": "Google Sheets account"
-        }
-      }
+      "typeVersion": 1
     },
     {
       "parameters": {
@@ -396,7 +371,7 @@
       "main": [
         [
           {
-            "node": "In Google Sheets speichern",
+            "node": "In DataTable speichern",
             "type": "main",
             "index": 0
           }
@@ -410,7 +385,7 @@
         ]
       ]
     },
-    "In Google Sheets speichern": {
+    "In DataTable speichern": {
       "main": [
         [
           {
@@ -425,14 +400,14 @@
       "main": [
         [
           {
-            "node": "Fehler in Excel speichern",
+            "node": "Fehler in DataTable speichern",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fehler in Excel speichern": {
+    "Fehler in DataTable speichern": {
       "main": [
         [
           {
