@@ -5,6 +5,9 @@ import '../models/time_entry.dart';
 import '../models/auth_request.dart';
 import '../models/auth_response.dart';
 import '../models/password_setup_request.dart';
+import '../models/user_check_request.dart';
+import '../models/user_check_response.dart';
+import '../models/login_request.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 
@@ -13,6 +16,8 @@ class NetworkService {
   final String? apiKey;
   final String? verifyUserUrl;
   final String? setPasswordUrl;
+  final String? userCheckUrl;
+  final String? userLoginUrl;
   final http.Client _client;
 
   NetworkService({
@@ -20,6 +25,8 @@ class NetworkService {
     this.apiKey,
     this.verifyUserUrl,
     this.setPasswordUrl,
+    this.userCheckUrl,
+    this.userLoginUrl,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
@@ -287,6 +294,174 @@ class NetworkService {
       throw AuthException(
         AuthErrorType.unknown,
         'Unbekannter Fehler beim Setzen des Passworts',
+        e,
+      );
+    }
+  }
+
+  /// Überprüft ob ein Benutzer existiert und ob er bereits aktiviert ist
+  ///
+  /// Sendet Vorname und Nachname zur Überprüfung
+  /// Wirft AuthException bei Fehlern
+  Future<UserCheckResponse> checkUser(UserCheckRequest request) async {
+    if (userCheckUrl == null || userCheckUrl!.isEmpty) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'User Check URL ist nicht konfiguriert',
+      );
+    }
+
+    try {
+      final headers = {'Content-Type': 'application/json'};
+
+      if (apiKey != null && apiKey!.isNotEmpty) {
+        headers['X-API-Key'] = apiKey!;
+      }
+
+      final requestBody = json.encode(request.toJson());
+
+      // Debug-Ausgabe
+      print('🔵 [USER_CHECK] Sende User-Check Request:');
+      print('   URL: $userCheckUrl');
+      print('   Body: $requestBody');
+
+      final response = await _client
+          .post(Uri.parse(userCheckUrl!), headers: headers, body: requestBody)
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              print('🔴 [USER_CHECK] Request Timeout!');
+              throw AuthException(
+                AuthErrorType.networkError,
+                'Request timeout nach 10 Sekunden',
+              );
+            },
+          );
+
+      // Debug-Ausgabe Response
+      print('🟢 [USER_CHECK] Response erhalten:');
+      print('   Status: ${response.statusCode}');
+      print('   Body: ${response.body}');
+
+      // Parse Response
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
+        return UserCheckResponse.fromJson(jsonResponse);
+      } else {
+        // Server-Fehler
+        throw AuthException(
+          AuthErrorType.serverError,
+          'Server-Fehler: ${response.statusCode}',
+        );
+      }
+    } on SocketException catch (e) {
+      throw AuthException(
+        AuthErrorType.networkError,
+        'Keine Internetverbindung',
+        e,
+      );
+    } on FormatException catch (e) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Ungültige Server-Antwort',
+        e,
+      );
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException(
+        AuthErrorType.unknown,
+        'Unbekannter Fehler bei der User-Überprüfung',
+        e,
+      );
+    }
+  }
+
+  /// Login für bereits aktivierte Benutzer
+  ///
+  /// Sendet Vorname, Nachname und Passwort zur Anmeldung
+  /// Wirft AuthException bei Fehlern
+  Future<AuthResponse> loginUser(LoginRequest request) async {
+    if (userLoginUrl == null || userLoginUrl!.isEmpty) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'User Login URL ist nicht konfiguriert',
+      );
+    }
+
+    try {
+      final headers = {'Content-Type': 'application/json'};
+
+      if (apiKey != null && apiKey!.isNotEmpty) {
+        headers['X-API-Key'] = apiKey!;
+      }
+
+      final requestBody = json.encode(request.toJson());
+
+      // Debug-Ausgabe
+      print('🔵 [LOGIN] Sende Login Request:');
+      print('   URL: $userLoginUrl');
+      print('   Body: $requestBody');
+
+      final response = await _client
+          .post(Uri.parse(userLoginUrl!), headers: headers, body: requestBody)
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              print('🔴 [LOGIN] Request Timeout!');
+              throw AuthException(
+                AuthErrorType.networkError,
+                'Request timeout nach 10 Sekunden',
+              );
+            },
+          );
+
+      // Debug-Ausgabe Response
+      print('🟢 [LOGIN] Response erhalten:');
+      print('   Status: ${response.statusCode}');
+      print('   Body: ${response.body}');
+
+      // Parse Response
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
+        return AuthResponse.fromJson(jsonResponse);
+      } else if (response.statusCode >= 400 && response.statusCode < 500) {
+        // Client-Fehler (z.B. ungültige Credentials)
+        final jsonResponse = json.decode(response.body) as Map<String, dynamic>;
+        final authResponse = AuthResponse.fromJson(jsonResponse);
+
+        if (!authResponse.success) {
+          throw AuthException(
+            AuthErrorType.invalidCredentials,
+            authResponse.errorMessage ?? 'Ungültige Anmeldedaten',
+          );
+        }
+        return authResponse;
+      } else {
+        // Server-Fehler
+        throw AuthException(
+          AuthErrorType.serverError,
+          'Server-Fehler: ${response.statusCode}',
+        );
+      }
+    } on SocketException catch (e) {
+      throw AuthException(
+        AuthErrorType.networkError,
+        'Keine Internetverbindung',
+        e,
+      );
+    } on FormatException catch (e) {
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Ungültige Server-Antwort',
+        e,
+      );
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException(
+        AuthErrorType.unknown,
+        'Unbekannter Fehler beim Login',
         e,
       );
     }

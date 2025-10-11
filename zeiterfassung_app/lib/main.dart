@@ -30,6 +30,8 @@ void main() async {
     apiKey: Secrets.apiKey,
     verifyUserUrl: Secrets.verifyUserUrl,
     setPasswordUrl: Secrets.setPasswordUrl,
+    userCheckUrl: Secrets.userCheckUrl,
+    userLoginUrl: Secrets.userLoginUrl,
   );
 
   final authService = AuthService(
@@ -75,6 +77,7 @@ void main() async {
     MyApp(
       appStateNotifier: appStateNotifier,
       authStateNotifier: authStateNotifier,
+      authService: authService,
     ),
   );
 }
@@ -82,11 +85,13 @@ void main() async {
 class MyApp extends StatelessWidget {
   final AppStateNotifier appStateNotifier;
   final AuthStateNotifier authStateNotifier;
+  final AuthService authService;
 
   const MyApp({
     super.key,
     required this.appStateNotifier,
     required this.authStateNotifier,
+    required this.authService,
   });
 
   @override
@@ -95,6 +100,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider.value(value: authStateNotifier),
         ChangeNotifierProvider.value(value: appStateNotifier),
+        Provider.value(value: authService),
       ],
       child: MaterialApp(
         title: 'Zeiterfassung',

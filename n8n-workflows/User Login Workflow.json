@@ -1,0 +1,389 @@
+{
+  "createdAt": "2025-10-11T17:03:41.919Z",
+  "updatedAt": "2025-10-11T17:03:41.919Z",
+  "id": "9EhMEZrIPZqK7sZL",
+  "name": "User Login Workflow",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "user-login",
+        "responseMode": "responseNode",
+        "httpMethod": "POST",
+        "authentication": "headerAuth"
+      },
+      "typeVersion": 2.1,
+      "webhookId": "user-login",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JAUCEU7Nu75szsgj",
+          "name": "Header Auth Zeiterfassung Firma"
+        }
+      },
+      "name": "Webhook - User Login",
+      "id": "webhook-login",
+      "position": [
+        480,
+        304
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "firstName",
+              "id": "firstName",
+              "type": "string",
+              "value": "={{ $json.body.firstName }}"
+            },
+            {
+              "name": "lastName",
+              "id": "lastName",
+              "type": "string",
+              "value": "={{ $json.body.lastName }}"
+            },
+            {
+              "name": "password",
+              "id": "password",
+              "type": "string",
+              "value": "={{ $json.body.password }}"
+            }
+          ]
+        }
+      },
+      "name": "Set - Extract Login Data",
+      "typeVersion": 3.4,
+      "id": "set-extract-login",
+      "position": [
+        688,
+        304
+      ],
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "9HJBt0B36zeHg0sZ",
+          "mode": "list",
+          "cachedResultName": "mitarbeiter",
+          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ"
+        }
+      },
+      "name": "Get Mitarbeiter",
+      "typeVersion": 1,
+      "id": "get-mitarbeiter-login",
+      "position": [
+        912,
+        304
+      ],
+      "type": "n8n-nodes-base.dataTable"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "strict",
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
+          },
+          "conditions": [
+            {
+              "id": "name-match",
+              "leftValue": "={{ $json.first_name.toLowerCase() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $('Set - Extract Login Data').item.json.firstName.toLowerCase() }}"
+            },
+            {
+              "id": "lastname-match",
+              "leftValue": "={{ $json.last_name.toLowerCase() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $('Set - Extract Login Data').item.json.lastName.toLowerCase() }}"
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "IF - User Exists?",
+      "typeVersion": 2.2,
+      "id": "if-user-exists-login",
+      "position": [
+        1104,
+        304
+      ],
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "strict",
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
+          },
+          "conditions": [
+            {
+              "id": "is-activated",
+              "leftValue": "={{ $json.is_activated }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": "true"
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "IF - User Activated?",
+      "typeVersion": 2.2,
+      "id": "if-user-activated",
+      "position": [
+        1344,
+        304
+      ],
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "parameters": {
+        "type": "SHA256",
+        "value": "={{ $('Set - Extract Login Data').item.json.password }}"
+      },
+      "name": "Crypto - Hash Password",
+      "typeVersion": 1,
+      "id": "crypto-login",
+      "position": [
+        1584,
+        304
+      ],
+      "type": "n8n-nodes-base.crypto"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "strict",
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
+          },
+          "conditions": [
+            {
+              "id": "password-match",
+              "leftValue": "={{ $('Get Mitarbeiter').item.json.password_hash }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $json.data }}"
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "IF - Password Correct?",
+      "typeVersion": 2.2,
+      "id": "if-password-correct",
+      "position": [
+        1792,
+        304
+      ],
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"success\": true,\n  \"message\": \"Login erfolgreich\",\n  \"mitarbeiterId\": $('Get Mitarbeiter').item.json.mitarbeiter_id,\n  \"email\": $('Get Mitarbeiter').item.json.email,\n  \"firstName\": $('Get Mitarbeiter').item.json.first_name,\n  \"lastName\": $('Get Mitarbeiter').item.json.last_name\n} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "name": "Respond - Login Success",
+      "typeVersion": 1,
+      "id": "respond-login-success",
+      "position": [
+        2000,
+        304
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Benutzer nicht gefunden\"} }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "name": "Respond - User Not Found",
+      "typeVersion": 1,
+      "id": "respond-user-not-found-login",
+      "position": [
+        1344,
+        112
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Benutzer noch nicht aktiviert. Bitte verwenden Sie die Erstanmeldung.\"} }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "name": "Respond - Not Activated",
+      "typeVersion": 1,
+      "id": "respond-not-activated",
+      "position": [
+        1568,
+        112
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Falsches Passwort\"} }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "name": "Respond - Wrong Password",
+      "typeVersion": 1,
+      "id": "respond-wrong-password-login",
+      "position": [
+        2000,
+        112
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook - User Login": {
+      "main": [
+        [
+          {
+            "node": "Set - Extract Login Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Extract Login Data": {
+      "main": [
+        [
+          {
+            "node": "Get Mitarbeiter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Mitarbeiter": {
+      "main": [
+        [
+          {
+            "node": "IF - User Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - User Exists?": {
+      "main": [
+        [
+          {
+            "node": "IF - User Activated?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - User Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - User Activated?": {
+      "main": [
+        [
+          {
+            "node": "Crypto - Hash Password",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Not Activated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto - Hash Password": {
+      "main": [
+        [
+          {
+            "node": "IF - Password Correct?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Password Correct?": {
+      "main": [
+        [
+          {
+            "node": "Respond - Login Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Wrong Password",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "df27f262-269c-4956-a2d0-9d54ba0f1197",
+  "triggerCount": 0,
+  "tags": []
+}

@@ -1,6 +1,9 @@
 import '../models/auth_request.dart';
 import '../models/auth_response.dart';
 import '../models/password_setup_request.dart';
+import '../models/user_check_request.dart';
+import '../models/user_check_response.dart';
+import '../models/login_request.dart';
 import '../models/user_profile.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
@@ -21,7 +24,91 @@ class AuthService {
   })  : _networkService = networkService,
         _secureStorageService = secureStorageService;
 
-  /// Verifiziert einen Benutzer über das Backend
+  /// Überprüft ob ein Benutzer existiert und ob er bereits aktiviert ist
+  /// 
+  /// Sendet firstName und lastName zur Überprüfung
+  /// Gibt UserCheckResponse zurück oder wirft AuthException bei Fehlern
+  Future<UserCheckResponse> checkUser(UserCheckRequest request) async {
+    try {
+      // Validiere Request
+      if (!request.isValid()) {
+        throw AuthException(
+          AuthErrorType.invalidCredentials,
+          'Ungültige Eingabedaten',
+        );
+      }
+
+      // Prüfe Internetverbindung
+      final isConnected = await _networkService.isConnected();
+      if (!isConnected) {
+        throw AuthException(
+          AuthErrorType.networkError,
+          'Keine Internetverbindung verfügbar',
+        );
+      }
+
+      // Überprüfe über Backend
+      final response = await _networkService.checkUser(request);
+
+      return response;
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException(
+        AuthErrorType.unknown,
+        'Fehler bei der Benutzer-Überprüfung',
+        e,
+      );
+    }
+  }
+
+  /// Login für bereits aktivierte Benutzer
+  /// 
+  /// Sendet firstName, lastName und password zur Anmeldung
+  /// Gibt AuthResponse zurück oder wirft AuthException bei Fehlern
+  Future<AuthResponse> loginUser(LoginRequest request) async {
+    try {
+      // Validiere Request
+      if (!request.isValid()) {
+        throw AuthException(
+          AuthErrorType.invalidCredentials,
+          'Ungültige Eingabedaten',
+        );
+      }
+
+      // Prüfe Internetverbindung
+      final isConnected = await _networkService.isConnected();
+      if (!isConnected) {
+        throw AuthException(
+          AuthErrorType.networkError,
+          'Keine Internetverbindung verfügbar',
+        );
+      }
+
+      // Login über Backend
+      final response = await _networkService.loginUser(request);
+
+      // Prüfe ob Login erfolgreich war
+      if (!response.isValidSuccess()) {
+        throw AuthException(
+          AuthErrorType.invalidCredentials,
+          response.errorMessage ?? 'Login fehlgeschlagen',
+        );
+      }
+
+      return response;
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException(
+        AuthErrorType.unknown,
+        'Fehler beim Login',
+        e,
+      );
+    }
+  }
+
+  /// Verifiziert einen Benutzer über das Backend (Initial-Setup)
   /// 
   /// Sendet firstName, lastName und initialPassword zur Verifizierung
   /// Gibt AuthResponse zurück oder wirft AuthException bei Fehlern

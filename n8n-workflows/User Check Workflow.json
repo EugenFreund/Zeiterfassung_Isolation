@@ -1,0 +1,290 @@
+{
+  "createdAt": "2025-10-11T17:14:16.834Z",
+  "updatedAt": "2025-10-11T17:14:16.834Z",
+  "id": "CUvoXwrAqwDhm4M1",
+  "name": "User Check Workflow",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "typeVersion": 2.1,
+      "webhookId": "user-check",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JAUCEU7Nu75szsgj",
+          "name": "Header Auth Zeiterfassung Firma"
+        }
+      },
+      "name": "Webhook - User Check",
+      "id": "webhook-check",
+      "position": [
+        480,
+        304
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "user-check",
+        "responseMode": "responseNode",
+        "httpMethod": "POST",
+        "authentication": "headerAuth"
+      }
+    },
+    {
+      "name": "Set - Extract Names",
+      "typeVersion": 3.4,
+      "id": "set-extract-names",
+      "position": [
+        688,
+        304
+      ],
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "firstName",
+              "id": "firstName",
+              "type": "string",
+              "value": "={{ $json.body.firstName }}"
+            },
+            {
+              "name": "lastName",
+              "id": "lastName",
+              "type": "string",
+              "value": "={{ $json.body.lastName }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Mitarbeiter",
+      "typeVersion": 1,
+      "id": "get-mitarbeiter-check",
+      "position": [
+        912,
+        304
+      ],
+      "type": "n8n-nodes-base.dataTable",
+      "parameters": {
+        "dataTableId": {
+          "mode": "list",
+          "cachedResultName": "mitarbeiter",
+          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ",
+          "value": "9HJBt0B36zeHg0sZ",
+          "__rl": true
+        },
+        "operation": "get"
+      }
+    },
+    {
+      "name": "IF - User Exists?",
+      "typeVersion": 2.2,
+      "id": "if-user-exists-check",
+      "position": [
+        1104,
+        304
+      ],
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "strict",
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
+          },
+          "conditions": [
+            {
+              "id": "name-match",
+              "leftValue": "={{ $json.first_name.toLowerCase() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $('Set - Extract Names').item.json.firstName.toLowerCase() }}"
+            },
+            {
+              "id": "lastname-match",
+              "leftValue": "={{ $json.last_name.toLowerCase() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $('Set - Extract Names').item.json.lastName.toLowerCase() }}"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "name": "Respond - User Not Found",
+      "id": "respond-user-not-found-check",
+      "position": [
+        1344,
+        112
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        },
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": true, \"userExists\": false, \"message\": \"Benutzer nicht gefunden. Bitte wenden Sie sich an Ihren Vorgesetzten.\"} }}"
+      }
+    },
+    {
+      "name": "IF - User Activated?",
+      "typeVersion": 2.2,
+      "id": "if-user-activated-check",
+      "position": [
+        1344,
+        304
+      ],
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "strict",
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
+          },
+          "conditions": [
+            {
+              "id": "is-activated",
+              "leftValue": "={{ $json.is_activated }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": "true"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "name": "Respond - Need Initial Setup",
+      "id": "respond-need-initial",
+      "position": [
+        1568,
+        112
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        },
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": true, \"userExists\": true, \"isActivated\": false, \"needsInitialSetup\": true, \"message\": \"Bitte geben Sie Ihr Initial-Passwort ein, das Sie von Ihrem Vorgesetzten erhalten haben.\"} }}"
+      }
+    },
+    {
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "name": "Respond - Need Login",
+      "id": "respond-need-login",
+      "position": [
+        1568,
+        304
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        },
+        "respondWith": "json",
+        "responseBody": "={{ {\"success\": true, \"userExists\": true, \"isActivated\": true, \"needsLogin\": true, \"message\": \"Bitte geben Sie Ihr Passwort ein.\"} }}"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook - User Check": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Set - Extract Names",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Extract Names": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Get Mitarbeiter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Mitarbeiter": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "IF - User Exists?",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - User Exists?": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "IF - User Activated?",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "type": "main",
+            "node": "Respond - User Not Found",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - User Activated?": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Respond - Need Login",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "type": "main",
+            "node": "Respond - Need Initial Setup",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "ecf53926-a241-4716-a3b3-fd314bc23867",
+  "triggerCount": 0,
+  "tags": []
+}

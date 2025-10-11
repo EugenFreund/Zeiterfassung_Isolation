@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/auth_state.dart';
 import '../models/auth_request.dart';
+import '../models/login_request.dart';
 import '../models/password_setup_request.dart';
 import '../models/user_profile.dart';
 import '../models/auth_exception.dart';
@@ -78,7 +79,69 @@ class AuthStateNotifier extends ChangeNotifier {
     }
   }
 
-  /// Verifiziert einen Benutzer über das Backend
+  /// Login für bereits aktivierte Benutzer
+  /// 
+  /// Bei Erfolg wird zur Hauptansicht navigiert
+  Future<void> loginUser(
+    String firstName,
+    String lastName,
+    String password,
+  ) async {
+    try {
+      _state = _state.copyWith(
+        isLoading: true,
+        currentStep: AuthStep.verifying,
+        clearError: true,
+      );
+      notifyListeners();
+
+      // Erstelle Request
+      final request = LoginRequest(
+        firstName: firstName,
+        lastName: lastName,
+        password: password,
+      );
+
+      // Login über Backend
+      final response = await _authService.loginUser(request);
+
+      // Erstelle lokales Profil
+      final profile = UserProfile(
+        mitarbeiterId: response.mitarbeiterId!,
+        firstName: response.firstName!,
+        lastName: response.lastName!,
+        email: response.email,
+        createdAt: DateTime.now(),
+      );
+
+      await _authService.createLocalProfile(profile);
+
+      // Update State
+      _state = _state.copyWith(
+        isAuthenticated: true,
+        profile: profile,
+        isLoading: false,
+        currentStep: AuthStep.authenticated,
+      );
+      notifyListeners();
+    } on AuthException catch (e) {
+      _state = _state.copyWith(
+        isLoading: false,
+        currentStep: AuthStep.welcome,
+        error: ErrorMessageMapper.getUserMessage(e),
+      );
+      notifyListeners();
+    } catch (e) {
+      _state = _state.copyWith(
+        isLoading: false,
+        currentStep: AuthStep.welcome,
+        error: 'Ein unerwarteter Fehler ist aufgetreten',
+      );
+      notifyListeners();
+    }
+  }
+
+  /// Verifiziert einen Benutzer über das Backend (Initial-Setup)
   /// 
   /// Bei Erfolg wird zum Passwort-Setup navigiert
   Future<void> verifyUser(
