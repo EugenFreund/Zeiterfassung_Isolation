@@ -1,6 +1,6 @@
 {
   "createdAt": "2025-10-06T13:56:52.047Z",
-  "updatedAt": "2025-10-08T18:42:03.000Z",
+  "updatedAt": "2025-10-11T15:59:45.000Z",
   "id": "iKEsAkbSMwRi0f5l",
   "name": "Zeiterfassung mit GPS",
   "active": true,
@@ -80,12 +80,12 @@
     },
     {
       "parameters": {
-        "resource": "row",
-        "operation": "insert",
         "dataTableId": {
           "__rl": true,
-          "value": "zeiterfassung",
-          "mode": "name"
+          "value": "i1pemcRIBceYwFcZ",
+          "mode": "list",
+          "cachedResultName": "zeiterfassung",
+          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/i1pemcRIBceYwFcZ"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -93,87 +93,97 @@
             "mitarbeiter_id": "={{ $json.mitarbeiter_id }}",
             "datum": "={{ $json.datum }}",
             "uhrzeit": "={{ $json.uhrzeit }}",
-            "aktion": "={{ $json.aktion_raw }}",
+            "aktion": "={{ $json.aktion }}",
             "gps_link": "={{ $json.gps_link }}",
-            "erfasst_am": "={{ $json.erfasst_am }}",
-            "latitude": "={{ $json.latitude }}",
+            "erfasst_am": "={{ $json.timestamp_iso }}",
+            "latitiude": "={{ $json.latitude }}",
             "longitude": "={{ $json.longitude }}"
           },
           "matchingColumns": [],
           "schema": [
             {
               "id": "mitarbeiter_id",
-              "displayName": "Mitarbeiter ID",
+              "displayName": "mitarbeiter_id",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "datum",
-              "displayName": "Datum",
+              "displayName": "datum",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "uhrzeit",
-              "displayName": "Uhrzeit",
+              "displayName": "uhrzeit",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "aktion",
-              "displayName": "Aktion",
+              "displayName": "aktion",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "gps_link",
-              "displayName": "GPS Link",
+              "displayName": "gps_link",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "erfasst_am",
-              "displayName": "Erfasst am",
+              "displayName": "erfasst_am",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
-              "id": "latitude",
-              "displayName": "Latitude",
+              "id": "latitiude",
+              "displayName": "latitiude",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "longitude",
-              "displayName": "Longitude",
+              "displayName": "longitude",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             }
-          ]
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
@@ -188,7 +198,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: true,\n      message: `✅ ${$input.first().json.Aktion} erfolgreich erfasst`,\n      details: {\n        mitarbeiter: $input.first().json[\"Mitarbeiter-ID\"],\n        datum: $input.first().json.Datum ,\n        uhrzeit: $input.first().json.Uhrzeit ,\n        aktion: $input.first().json.Aktion,\n        GPSLink: $input.first().json[\"GPS-Link\"]\n      },\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+        "jsCode": "const item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: true,\n      message: `✅ Zeiterfassung erfolgreich`,\n      details: {\n        mitarbeiter: $input.first().json.mitarbeiter_id,\n        datum: $input.first().json.datum,\n        uhrzeit: $input.first().json.uhrzeit,\n        aktion: $input.first().json.aktion,\n        gpsLink: $input.first().json.gps_link\n      },\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
       },
       "id": "4bca9deb-e951-48b7-b98e-9b185cf3e1a5",
       "name": "Erfolgs-Antwort",
@@ -201,7 +211,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.all()[0];\nconst now = new Date();\nconst germanTime = new Intl.DateTimeFormat('de-DE', {\n  timeZone: 'Europe/Berlin',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit'\n}).format(now);\n\nconst [datePart, timePart] = germanTime.split(', ');\n\nreturn [\n  {\n    json: {\n      success: false,\n      error: item.json.error,\n      message: '❌ Zeiterfassung fehlgeschlagen',\n      receivedData: item.json.receivedData,\n      timestamp: new Date().toISOString(),\n      // Für Fehler-Excel aufbereitet:\n      fehler_datum: datePart,\n      fehler_uhrzeit: timePart,\n      fehler_beschreibung: item.json.error,\n      empfangene_daten: JSON.stringify(item.json.receivedData, null, 2),\n      mitarbeiter_id: item.json.receivedData?.mitarbeiter_id || 'Unbekannt',\n      aktion: item.json.receivedData?.aktion || 'Unbekannt'\n    }\n  }\n];"
+        "jsCode": "const item = $input.all()[0];\nconst now = new Date();\nconst germanTime = new Intl.DateTimeFormat('de-DE', {\n  timeZone: 'Europe/Berlin',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit'\n}).format(now);\n\nconst [datePart, timePart] = germanTime.split(', ');\n\nreturn [\n  {\n    json: {\n      success: false,\n      error: item.json.error,\n      message: '❌ Zeiterfassung fehlgeschlagen',\n      receivedData: item.json.receivedData,\n      timestamp: new Date().toISOString(),\n      fehler_datum: datePart,\n      fehler_uhrzeit: timePart,\n      fehler_beschreibung: item.json.error,\n      empfangene_daten: JSON.stringify(item.json.receivedData, null, 2),\n      mitarbeiter_id: item.json.receivedData?.mitarbeiter_id || 'Unbekannt',\n      aktion: item.json.receivedData?.aktion || 'Unbekannt'\n    }\n  }\n];"
       },
       "id": "371cc1af-14bc-4081-836c-4064a954f668",
       "name": "Fehler-Antwort vorbereiten",
@@ -214,8 +224,6 @@
     },
     {
       "parameters": {
-        "resource": "row",
-        "operation": "insert",
         "dataTableId": {
           "__rl": true,
           "value": "zeiterfassung_fehler",
@@ -231,73 +239,7 @@
             "fehlerbeschreibung": "={{ $json.fehler_beschreibung }}",
             "empfangene_daten": "={{ $json.empfangene_daten }}",
             "timestamp_iso": "={{ $json.timestamp }}"
-          },
-          "matchingColumns": [],
-          "schema": [
-            {
-              "id": "fehler_datum",
-              "displayName": "Fehler Datum",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "fehler_uhrzeit",
-              "displayName": "Fehler Uhrzeit",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "mitarbeiter_id",
-              "displayName": "Mitarbeiter ID",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "versuchte_aktion",
-              "displayName": "Versuchte Aktion",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "fehlerbeschreibung",
-              "displayName": "Fehlerbeschreibung",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "empfangene_daten",
-              "displayName": "Empfangene Daten",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "timestamp_iso",
-              "displayName": "Timestamp ISO",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            }
-          ]
+          }
         },
         "options": {}
       },
@@ -312,7 +254,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Finaler Response für Webhook\nconst item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: false,\n      error: item.json.error,\n      message: '❌ Zeiterfassung fehlgeschlagen (Fehler wurde protokolliert)',\n      receivedData: item.json.receivedData,\n      timestamp: item.json.timestamp\n    }\n  }\n];"
+        "jsCode": "const item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: false,\n      error: item.json.error,\n      message: '❌ Zeiterfassung fehlgeschlagen (Fehler wurde protokolliert)',\n      receivedData: item.json.receivedData,\n      timestamp: item.json.timestamp\n    }\n  }\n];"
       },
       "id": "e908ac37-b0bd-4b55-aca9-905b2752ea6d",
       "name": "Finale Fehler-Antwort",
@@ -320,19 +262,6 @@
       "position": [
         944,
         208
-      ],
-      "typeVersion": 2
-    },
-    {
-      "parameters": {
-        "jsCode": "const item = $input.all()[0];\n\nreturn [\n  {\n    json: {\n      success: true,\n      message: `✅ ${$input.first().json.Aktion} erfolgreich erfasst`,\n      details: {\n        mitarbeiter: $input.first().json[\"Mitarbeiter-ID\"],\n        datum: $input.first().json.Datum ,\n        uhrzeit: $input.first().json.Uhrzeit ,\n        aktion: $input.first().json.Aktion,\n        GPSLink: $input.first().json[\"GPS-Link\"]\n      },\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
-      },
-      "id": "5ed1e228-9d18-4010-a2d0-f89a41a4b4b1",
-      "name": "Erfolgs-Antwort1",
-      "type": "n8n-nodes-base.code",
-      "position": [
-        80,
-        320
       ],
       "typeVersion": 2
     }
@@ -343,13 +272,6 @@
         [
           {
             "node": "Validierung & Verarbeitung",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Erfolgs-Antwort1",
             "type": "main",
             "index": 0
           }
@@ -419,16 +341,11 @@
       ]
     }
   },
-  "settings": {
-    "executionOrder": "v1",
-    "callerPolicy": "workflowsFromSameOwner",
-    "timeSavedPerExecution": 5,
-    "errorWorkflow": "7pg4xZzoGhFo4KhM"
-  },
+  "settings": {},
   "staticData": null,
   "meta": null,
   "pinData": {},
-  "versionId": "10cd8994-77ce-43f1-81a5-16c97d3981ac",
+  "versionId": "9e3eb729-833f-40cc-9d73-5d66aad73a95",
   "triggerCount": 1,
   "tags": []
 }

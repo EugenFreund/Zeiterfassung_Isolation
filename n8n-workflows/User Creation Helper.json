@@ -1,6 +1,6 @@
 {
   "createdAt": "2025-10-08T19:47:00.014Z",
-  "updatedAt": "2025-10-08T22:52:46.000Z",
+  "updatedAt": "2025-10-11T09:14:59.000Z",
   "id": "cau2aOQPpwvOjMjo",
   "name": "User Creation Helper",
   "active": false,
@@ -16,242 +16,221 @@
           ]
         }
       },
-      "id": "schedule-trigger",
       "name": "Schedule - Every 5 Minutes",
-      "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
+      "id": "schedule-trigger",
       "position": [
         240,
         304
-      ]
+      ],
+      "type": "n8n-nodes-base.scheduleTrigger"
     },
     {
       "parameters": {
-        "resource": "row",
         "operation": "get",
         "dataTableId": {
           "__rl": true,
-          "value": "mitarbeiter",
-          "mode": "name"
-        },
-        "options": {}
+          "value": "9HJBt0B36zeHg0sZ",
+          "mode": "list",
+          "cachedResultName": "mitarbeiter",
+          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ"
+        }
       },
-      "id": "sheets-read-all",
       "name": "DataTable - Read All Mitarbeiter",
-      "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
+      "id": "sheets-read-all",
       "position": [
         432,
         304
-      ]
+      ],
+      "type": "n8n-nodes-base.dataTable"
     },
     {
       "parameters": {
-        "resource": "row",
         "operation": "update",
         "dataTableId": {
           "__rl": true,
-          "value": "mitarbeiter",
-          "mode": "name"
+          "value": "9HJBt0B36zeHg0sZ",
+          "mode": "list",
+          "cachedResultName": "mitarbeiter",
+          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "first_name": "={{ $json.first_name }}",
-            "last_name": "={{ $json.last_name }}",
-            "email": "={{ $json.email }}",
-            "klartext_passwort": "={{ $json.klartext_passwort }}",
             "initial_password_hash": "={{ $json.data }}",
-            "is_activated": "={{ $json.is_activated }}",
-            "created_at": "={{ $json.created_at }}",
-            "password_hash": "={{ $json.password_hash }}",
-            "updated_at": "={{ $now }}",
-            "mitarbeiter_id": "={{ $json.mitarbeiter_id }}"
+            "klartext_passwort": "={{ \"\" }}"
           },
-          "matchingColumns": [
-            "mitarbeiter_id"
-          ],
+          "matchingColumns": [],
           "schema": [
             {
-              "id": "mitarbeiter_id",
-              "displayName": "Mitarbeiter ID",
+              "id": "user_id",
+              "displayName": "user_id",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": true
             },
             {
               "id": "first_name",
-              "displayName": "Vorname",
+              "displayName": "first_name",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": true
             },
             {
               "id": "last_name",
-              "displayName": "Nachname",
+              "displayName": "last_name",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": true
             },
             {
               "id": "email",
-              "displayName": "Email",
+              "displayName": "email",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": true
             },
             {
               "id": "klartext_passwort",
-              "displayName": "Klartext Passwort",
+              "displayName": "klartext_passwort",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "initial_password_hash",
-              "displayName": "Initial Password Hash",
+              "displayName": "initial_password_hash",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": false
             },
             {
               "id": "password_hash",
-              "displayName": "Password Hash",
+              "displayName": "password_hash",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": true
             },
             {
               "id": "is_activated",
-              "displayName": "Ist Aktiviert",
+              "displayName": "is_activated",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "created_at",
-              "displayName": "Erstellt am",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "updated_at",
-              "displayName": "Aktualisiert am",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
+              "readOnly": false,
+              "removed": true
             }
-          ]
-        },
-        "options": {}
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
       },
-      "id": "sheets-update-hash",
       "name": "DataTable - Update Hash",
-      "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
+      "id": "sheets-update-hash",
       "position": [
         960,
         304
-      ]
+      ],
+      "type": "n8n-nodes-base.dataTable"
     },
     {
       "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": true,
-            "leftValue": "",
             "typeValidation": "strict",
-            "version": 2
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
           },
           "conditions": [
             {
               "id": "79a92e7c-5f28-4b0d-b2f6-817670ab9e42",
               "leftValue": "={{ $json.klartext_passwort }}",
-              "rightValue": "",
               "operator": {
                 "type": "string",
                 "operation": "notEmpty",
                 "singleValue": true
-              }
+              },
+              "rightValue": ""
             },
             {
               "id": "90600602-aeaa-4d13-960b-74127fff1074",
-              "leftValue": "={{ $json.password_hash }}",
-              "rightValue": "",
+              "leftValue": "={{ $json.initial_password_hash }}",
               "operator": {
                 "type": "string",
                 "operation": "empty",
                 "singleValue": true
-              }
+              },
+              "rightValue": ""
             }
           ],
           "combinator": "and"
         },
         "options": {}
       },
-      "type": "n8n-nodes-base.filter",
+      "name": "Filter - Only Unhashed",
       "typeVersion": 2.2,
+      "id": "7ed45a65-32f2-4729-80da-60f733c603c6",
       "position": [
         624,
         304
       ],
-      "id": "7ed45a65-32f2-4729-80da-60f733c603c6",
-      "name": "Filter - Only Unhashed"
+      "type": "n8n-nodes-base.filter"
     },
     {
       "parameters": {
+        "type": "SHA256",
         "value": "={{ $json.klartext_passwort }}",
         "dataPropertyName": "=data"
       },
-      "type": "n8n-nodes-base.crypto",
+      "name": "Crypto",
       "typeVersion": 1,
+      "id": "4fb80d0a-f61b-4396-8c21-875357e96b56",
       "position": [
         800,
         304
       ],
-      "id": "4fb80d0a-f61b-4396-8c21-875357e96b56",
-      "name": "Crypto"
+      "type": "n8n-nodes-base.crypto"
     }
   ],
   "connections": {
-    "Schedule - Every 5 Minutes": {
+    "Crypto": {
       "main": [
         [
           {
-            "node": "DataTable - Read All Mitarbeiter",
             "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "DataTable - Read All Mitarbeiter": {
-      "main": [
-        [
-          {
-            "node": "Filter - Only Unhashed",
-            "type": "main",
+            "node": "DataTable - Update Hash",
             "index": 0
           }
         ]
@@ -261,43 +240,43 @@
       "main": [
         [
           {
-            "node": "Crypto",
             "type": "main",
+            "node": "Crypto",
             "index": 0
           }
         ]
       ]
     },
-    "Crypto": {
+    "DataTable - Read All Mitarbeiter": {
       "main": [
         [
           {
-            "node": "DataTable - Update Hash",
             "type": "main",
+            "node": "Filter - Only Unhashed",
             "index": 0
           }
         ]
       ]
     },
-    "DataTable - Update Hash": {
+    "Schedule - Every 5 Minutes": {
       "main": [
-        []
+        [
+          {
+            "type": "main",
+            "node": "DataTable - Read All Mitarbeiter",
+            "index": 0
+          }
+        ]
       ]
     }
   },
-  "settings": {
-    "executionOrder": "v1",
-    "saveDataErrorExecution": "all",
-    "saveDataSuccessExecution": "all",
-    "saveManualExecutions": true,
-    "saveExecutionProgress": true
-  },
+  "settings": {},
   "staticData": null,
   "meta": {
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "0d12a96a-866d-4ae6-8797-df06d0b9e5f4",
+  "versionId": "98e1657c-351c-4395-8e00-9b383763d629",
   "triggerCount": 0,
   "tags": []
 }

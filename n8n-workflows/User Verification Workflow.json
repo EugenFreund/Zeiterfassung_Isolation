@@ -1,28 +1,27 @@
 {
   "createdAt": "2025-10-06T20:05:25.462Z",
-  "updatedAt": "2025-10-08T22:54:47.000Z",
+  "updatedAt": "2025-10-11T15:40:02.000Z",
   "id": "STQG9DOfzfQzmlZF",
   "name": "User Verification Workflow",
-  "active": false,
+  "active": true,
   "isArchived": false,
   "nodes": [
     {
       "parameters": {
-        "httpMethod": "POST",
         "path": "verify-user",
-        "authentication": "headerAuth",
         "responseMode": "responseNode",
-        "options": {}
+        "httpMethod": "POST",
+        "authentication": "headerAuth"
       },
-      "id": "webhook-verify",
-      "name": "Webhook - Verify User",
-      "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
+      "webhookId": "verify-user",
+      "name": "Webhook - Verify User",
+      "id": "webhook-verify",
       "position": [
         480,
         304
       ],
-      "webhookId": "verify-user",
+      "type": "n8n-nodes-base.webhook",
       "credentials": {
         "httpHeaderAuth": {
           "id": "JAUCEU7Nu75szsgj",
@@ -36,35 +35,35 @@
         "assignments": {
           "assignments": [
             {
-              "id": "firstName",
               "name": "firstName",
-              "value": "={{ $json.body.firstName }}",
-              "type": "string"
+              "id": "firstName",
+              "type": "string",
+              "value": "={{ $json.body.firstName }}"
             },
             {
-              "id": "lastName",
               "name": "lastName",
-              "value": "={{ $json.body.lastName }}",
-              "type": "string"
+              "id": "lastName",
+              "type": "string",
+              "value": "={{ $json.body.lastName }}"
             },
             {
-              "id": "initialPassword",
               "name": "initialPassword",
-              "value": "={{ $json.body.initialPassword }}",
-              "type": "string"
+              "id": "initialPassword",
+              "type": "string",
+              "value": "={{ $json.body.initialPassword }}"
             }
           ]
         },
         "options": {}
       },
-      "id": "set-extract-input",
       "name": "Set - Extract Input",
-      "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
+      "id": "set-extract-input",
       "position": [
         688,
         304
-      ]
+      ],
+      "type": "n8n-nodes-base.set"
     },
     {
       "parameters": {
@@ -74,49 +73,49 @@
           "responseCode": 404
         }
       },
-      "id": "respond-user-not-found",
-      "name": "Respond - User Not Found",
-      "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
+      "name": "Respond - User Not Found",
+      "id": "respond-user-not-found",
       "position": [
         1344,
         112
       ],
+      "type": "n8n-nodes-base.respondToWebhook",
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": true,
-            "leftValue": "",
             "typeValidation": "strict",
-            "version": 2
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
           },
           "conditions": [
             {
               "id": "already-activated",
               "leftValue": "={{ $json.is_activated }}",
-              "rightValue": "true",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
                 "singleValue": true
-              }
+              },
+              "rightValue": "true"
             }
           ],
           "combinator": "and"
         },
         "options": {}
       },
-      "id": "if-already-activated",
       "name": "IF - Already Activated?",
-      "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
+      "id": "if-already-activated",
       "position": [
         1344,
         304
-      ]
+      ],
+      "type": "n8n-nodes-base.if"
     },
     {
       "parameters": {
@@ -126,49 +125,49 @@
           "responseCode": 400
         }
       },
-      "id": "respond-already-activated",
-      "name": "Respond - Already Activated",
-      "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
+      "name": "Respond - Already Activated",
+      "id": "respond-already-activated",
       "position": [
         1568,
         112
       ],
+      "type": "n8n-nodes-base.respondToWebhook",
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": true,
-            "leftValue": "",
             "typeValidation": "strict",
-            "version": 2
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
           },
           "conditions": [
             {
               "id": "23395766-68fe-4286-bd66-169a6892e133",
               "leftValue": "={{ $json.initial_password_hash }}",
-              "rightValue": "={{ $json.data }}",
               "operator": {
                 "type": "string",
-                "operation": "equals",
-                "name": "filter.operator.equals"
-              }
+                "name": "filter.operator.equals",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $json.data }}"
             }
           ],
           "combinator": "and"
         },
         "options": {}
       },
-      "id": "if-password-match",
       "name": "IF - Password Match?",
-      "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
+      "id": "if-password-match",
       "position": [
         1792,
         304
-      ]
+      ],
+      "type": "n8n-nodes-base.if"
     },
     {
       "parameters": {
@@ -178,14 +177,14 @@
           "responseCode": 200
         }
       },
-      "id": "respond-success",
-      "name": "Respond - Success",
-      "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
+      "name": "Respond - Success",
+      "id": "respond-success",
       "position": [
         2000,
         304
       ],
+      "type": "n8n-nodes-base.respondToWebhook",
       "onError": "continueRegularOutput"
     },
     {
@@ -196,277 +195,108 @@
           "responseCode": 401
         }
       },
-      "id": "respond-wrong-password",
-      "name": "Respond - Wrong Password",
-      "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
+      "name": "Respond - Wrong Password",
+      "id": "respond-wrong-password",
       "position": [
         2000,
         112
       ],
+      "type": "n8n-nodes-base.respondToWebhook",
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
+        "type": "SHA256",
         "value": "={{ $('Webhook - Verify User').item.json.body.initialPassword }}"
       },
-      "type": "n8n-nodes-base.crypto",
+      "name": "Crypto",
       "typeVersion": 1,
+      "id": "cf4376bc-038c-4744-8901-6ba2cfc93f3e",
       "position": [
         1584,
         304
       ],
-      "id": "cf4376bc-038c-4744-8901-6ba2cfc93f3e",
-      "name": "Crypto"
+      "type": "n8n-nodes-base.crypto"
     },
     {
       "parameters": {
-        "resource": "row",
-        "operation": "update",
-        "dataTableId": {
-          "__rl": true,
-          "value": "mitarbeiter",
-          "mode": "name"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "first_name": "={{ $json.first_name }}",
-            "last_name": "={{ $json.last_name }}",
-            "email": "={{ $json.email }}",
-            "klartext_passwort": "={{ $json.klartext_passwort }}",
-            "initial_password_hash": "={{ $json.initial_password_hash }}",
-            "is_activated": "true",
-            "created_at": "={{ $json.created_at }}",
-            "password_hash": "={{ $json.password_hash }}",
-            "updated_at": "={{ $now }}",
-            "mitarbeiter_id": "={{ $json.mitarbeiter_id }}"
-          },
-          "matchingColumns": [
-            "mitarbeiter_id"
-          ],
-          "schema": [
-            {
-              "id": "mitarbeiter_id",
-              "displayName": "Mitarbeiter ID",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "first_name",
-              "displayName": "Vorname",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "last_name",
-              "displayName": "Nachname",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "email",
-              "displayName": "Email",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "klartext_passwort",
-              "displayName": "Klartext Passwort",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "initial_password_hash",
-              "displayName": "Initial Password Hash",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "password_hash",
-              "displayName": "Password Hash",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "is_activated",
-              "displayName": "Ist Aktiviert",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "created_at",
-              "displayName": "Erstellt am",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "updated_at",
-              "displayName": "Aktualisiert am",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1,
-      "position": [
-        2208,
-        304
-      ],
-      "id": "0d4ebb41-f5ed-4f8e-8a47-b33ea07bdaa3",
-      "name": "Update Mitarbeiter"
-    },
-    {
-      "parameters": {
-        "resource": "row",
         "operation": "get",
         "dataTableId": {
           "__rl": true,
-          "value": "mitarbeiter",
-          "mode": "name"
-        },
-        "options": {}
+          "value": "9HJBt0B36zeHg0sZ",
+          "mode": "list",
+          "cachedResultName": "mitarbeiter",
+          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ"
+        }
       },
-      "type": "n8n-nodes-base.dataTable",
+      "name": "Get all Mitarbeiter",
       "typeVersion": 1,
+      "id": "dcf93fe7-d0e7-4f81-901c-60e1d06e9f88",
       "position": [
         912,
         304
       ],
-      "id": "dcf93fe7-d0e7-4f81-901c-60e1d06e9f88",
-      "name": "Get all Mitarbeiter"
+      "type": "n8n-nodes-base.dataTable"
     },
     {
       "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": true,
-            "leftValue": "",
             "typeValidation": "strict",
-            "version": 2
+            "version": 2,
+            "caseSensitive": true,
+            "leftValue": ""
           },
           "conditions": [
             {
               "id": "d384e2eb-1bb7-49be-8578-46cd788f0957",
               "leftValue": "={{ $json.first_name.toLowerCase() }}",
-              "rightValue": "={{ $('Webhook - Verify User').item.json.body.firstName.toLowerCase() }}",
               "operator": {
                 "type": "string",
                 "operation": "equals"
-              }
+              },
+              "rightValue": "={{ $('Webhook - Verify User').item.json.body.firstName.toLowerCase() }}"
             },
             {
               "id": "6ea26ca6-6c50-4e43-b1b3-ecdd5803ef3d",
               "leftValue": "={{ $json.last_name.toLowerCase() }}",
-              "rightValue": "={{ $('Webhook - Verify User').item.json.body.lastName.toLowerCase() }}",
               "operator": {
                 "type": "string",
-                "operation": "equals",
-                "name": "filter.operator.equals"
-              }
+                "name": "filter.operator.equals",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $('Webhook - Verify User').item.json.body.lastName.toLowerCase() }}"
             }
           ],
           "combinator": "and"
         },
         "options": {}
       },
-      "id": "e9b3e3d9-58ce-4107-b405-be2d30e40dda",
       "name": "IF - User exists?",
-      "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
+      "id": "e9b3e3d9-58ce-4107-b405-be2d30e40dda",
       "position": [
         1104,
         304
-      ]
+      ],
+      "type": "n8n-nodes-base.if"
     }
   ],
   "connections": {
-    "Webhook - Verify User": {
-      "main": [
-        [
-          {
-            "node": "Set - Extract Input",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set - Extract Input": {
-      "main": [
-        [
-          {
-            "node": "Get all Mitarbeiter",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "IF - Already Activated?": {
       "main": [
         [
           {
+            "type": "main",
             "node": "Respond - Already Activated",
-            "type": "main",
             "index": 0
           }
         ],
         [
           {
+            "type": "main",
             "node": "Crypto",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "IF - Password Match?": {
-      "main": [
-        [
-          {
-            "node": "Respond - Success",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Respond - Wrong Password",
-            "type": "main",
             "index": 0
           }
         ]
@@ -476,30 +306,8 @@
       "main": [
         [
           {
+            "type": "main",
             "node": "IF - Password Match?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Respond - Success": {
-      "main": [
-        [
-          {
-            "node": "Update Mitarbeiter",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get all Mitarbeiter": {
-      "main": [
-        [
-          {
-            "node": "IF - User exists?",
-            "type": "main",
             "index": 0
           }
         ]
@@ -509,30 +317,84 @@
       "main": [
         [
           {
-            "node": "IF - Already Activated?",
             "type": "main",
+            "node": "IF - Already Activated?",
             "index": 0
           }
         ],
         [
           {
-            "node": "Respond - User Not Found",
             "type": "main",
+            "node": "Respond - User Not Found",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Extract Input": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Get all Mitarbeiter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond - Success": {
+      "main": [
+        []
+      ]
+    },
+    "Get all Mitarbeiter": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "IF - User exists?",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Password Match?": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Respond - Success",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "type": "main",
+            "node": "Respond - Wrong Password",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Verify User": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "node": "Set - Extract Input",
             "index": 0
           }
         ]
       ]
     }
   },
-  "settings": {
-    "executionOrder": "v1"
-  },
+  "settings": {},
   "staticData": null,
   "meta": {
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "7faac7fd-8ad0-402d-8f74-70f85b9aa852",
-  "triggerCount": 0,
+  "versionId": "d6b7bd0b-16a0-42ba-83c5-84cdd2f4a913",
+  "triggerCount": 1,
   "tags": []
 }
