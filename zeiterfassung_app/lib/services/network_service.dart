@@ -12,7 +12,7 @@ import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 
 class NetworkService {
-  final String webhookUrl;
+  final String zeiterfassungkUrl;
   final String? apiKey;
   final String? verifyUserUrl;
   final String? setPasswordUrl;
@@ -21,7 +21,7 @@ class NetworkService {
   final http.Client _client;
 
   NetworkService({
-    required this.webhookUrl,
+    required this.zeiterfassungkUrl,
     this.apiKey,
     this.verifyUserUrl,
     this.setPasswordUrl,
@@ -52,7 +52,7 @@ class NetworkService {
 
       final response = await _client
           .post(
-            Uri.parse(webhookUrl),
+            Uri.parse(zeiterfassungkUrl),
             headers: headers,
             body: json.encode(entry.toJson()),
           )

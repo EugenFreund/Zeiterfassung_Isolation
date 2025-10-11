@@ -1,6 +1,6 @@
 {
   "createdAt": "2025-10-06T20:05:25.462Z",
-  "updatedAt": "2025-10-11T15:40:02.000Z",
+  "updatedAt": "2025-10-11T22:07:23.000Z",
   "id": "STQG9DOfzfQzmlZF",
   "name": "User Verification Workflow",
   "active": true,
@@ -8,10 +8,11 @@
   "nodes": [
     {
       "parameters": {
-        "path": "verify-user",
-        "responseMode": "responseNode",
         "httpMethod": "POST",
-        "authentication": "headerAuth"
+        "path": "verify-user",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
       },
       "typeVersion": 2.1,
       "webhookId": "verify-user",
@@ -228,6 +229,21 @@
           "mode": "list",
           "cachedResultName": "mitarbeiter",
           "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "first_name",
+              "condition": "ilike",
+              "keyValue": "={{ $json.firstName }}"
+            },
+            {
+              "keyName": "last_name",
+              "condition": "ilike",
+              "keyValue": "={{ $json.lastName }}"
+            }
+          ]
         }
       },
       "name": "Get all Mitarbeiter",
@@ -394,7 +410,7 @@
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "d6b7bd0b-16a0-42ba-83c5-84cdd2f4a913",
+  "versionId": "fc43c037-d97c-4db4-b834-1f22a838743a",
   "triggerCount": 1,
   "tags": []
 }

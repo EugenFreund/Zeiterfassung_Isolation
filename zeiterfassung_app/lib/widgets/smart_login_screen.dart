@@ -38,6 +38,22 @@ class _SmartLoginScreenState extends State<SmartLoginScreen> {
     super.dispose();
   }
 
+  /// Reagiert auf Änderungen im AuthState und setzt Loading-State zurück bei Fehlern
+  void _handleAuthStateChange(AuthStateNotifier authNotifier) {
+    final state = authNotifier.state;
+    
+    // Wenn ein Fehler aufgetreten ist und wir noch im Loading-State sind
+    if (state.error != null && _isLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      });
+    }
+  }
+
   /// Schritt 1: Überprüfe ob Benutzer existiert
   Future<void> _checkUser() async {
     if (!_formKey.currentState!.validate()) {
@@ -127,11 +143,20 @@ class _SmartLoginScreenState extends State<SmartLoginScreen> {
           _passwordController.text,
         );
       }
+      
+      // Erfolg - Loading-State wird durch AuthStateNotifier verwaltet
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      setState(() {
-        _errorMessage = e.toString();
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString();
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -153,6 +178,9 @@ class _SmartLoginScreenState extends State<SmartLoginScreen> {
           builder: (context, authNotifier, _) {
             final state = authNotifier.state;
             final isAuthLoading = state.isLoading;
+            
+            // Handle auth state changes
+            _handleAuthStateChange(authNotifier);
 
             return Padding(
               padding: const EdgeInsets.all(24.0),
@@ -298,8 +326,8 @@ class _SmartLoginScreenState extends State<SmartLoginScreen> {
                     // Buttons
                     Row(
                       children: [
-                        // Zurück-Button (nur im zweiten Schritt)
-                        if (_currentStep == LoginStep.enterPassword) ...[
+                        // Zurück-Button (nur bei regulärem Login, nicht bei Initial-Setup)
+                        if (_currentStep == LoginStep.enterPassword && !_needsInitialSetup) ...[
                           Expanded(
                             child: OutlinedButton(
                               onPressed: (!_isLoading && !isAuthLoading) ? _goBack : null,
@@ -314,7 +342,7 @@ class _SmartLoginScreenState extends State<SmartLoginScreen> {
 
                         // Haupt-Button
                         Expanded(
-                          flex: _currentStep == LoginStep.enterPassword ? 2 : 1,
+                          flex: (_currentStep == LoginStep.enterPassword && !_needsInitialSetup) ? 2 : 1,
                           child: ElevatedButton(
                             onPressed: (!_isLoading && !isAuthLoading) 
                                 ? (_currentStep == LoginStep.enterNames ? _checkUser : _authenticate)

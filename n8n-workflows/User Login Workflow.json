@@ -1,26 +1,21 @@
 {
   "createdAt": "2025-10-11T17:03:41.919Z",
-  "updatedAt": "2025-10-11T17:03:41.919Z",
+  "updatedAt": "2025-10-11T22:36:26.000Z",
   "id": "9EhMEZrIPZqK7sZL",
   "name": "User Login Workflow",
-  "active": false,
+  "active": true,
   "isArchived": false,
   "nodes": [
     {
       "parameters": {
-        "path": "user-login",
-        "responseMode": "responseNode",
         "httpMethod": "POST",
-        "authentication": "headerAuth"
+        "path": "user-login",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
       },
       "typeVersion": 2.1,
       "webhookId": "user-login",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "JAUCEU7Nu75szsgj",
-          "name": "Header Auth Zeiterfassung Firma"
-        }
-      },
       "name": "Webhook - User Login",
       "id": "webhook-login",
       "position": [
@@ -28,6 +23,12 @@
         304
       ],
       "type": "n8n-nodes-base.webhook",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "JAUCEU7Nu75szsgj",
+          "name": "Header Auth Zeiterfassung Firma"
+        }
+      },
       "onError": "continueRegularOutput"
     },
     {
@@ -53,7 +54,8 @@
               "value": "={{ $json.body.password }}"
             }
           ]
-        }
+        },
+        "options": {}
       },
       "name": "Set - Extract Login Data",
       "typeVersion": 3.4,
@@ -73,6 +75,21 @@
           "mode": "list",
           "cachedResultName": "mitarbeiter",
           "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "first_name",
+              "condition": "ilike",
+              "keyValue": "={{ $json.firstName }}"
+            },
+            {
+              "keyName": "last_name",
+              "condition": "ilike",
+              "keyValue": "={{ $json.lastName }}"
+            }
+          ]
         }
       },
       "name": "Get Mitarbeiter",
@@ -114,7 +131,8 @@
             }
           ],
           "combinator": "and"
-        }
+        },
+        "options": {}
       },
       "name": "IF - User Exists?",
       "typeVersion": 2.2,
@@ -147,7 +165,8 @@
             }
           ],
           "combinator": "and"
-        }
+        },
+        "options": {}
       },
       "name": "IF - User Activated?",
       "typeVersion": 2.2,
@@ -193,7 +212,8 @@
             }
           ],
           "combinator": "and"
-        }
+        },
+        "options": {}
       },
       "name": "IF - Password Correct?",
       "typeVersion": 2.2,
@@ -382,8 +402,8 @@
   },
   "staticData": null,
   "meta": null,
-  "pinData": null,
-  "versionId": "df27f262-269c-4956-a2d0-9d54ba0f1197",
-  "triggerCount": 0,
+  "pinData": {},
+  "versionId": "295f210d-8c83-425f-a49c-22288a088096",
+  "triggerCount": 1,
   "tags": []
 }

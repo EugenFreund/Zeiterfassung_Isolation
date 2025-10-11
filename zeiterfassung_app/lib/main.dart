@@ -26,7 +26,7 @@ void main() async {
   // Initialisiere Auth-Services
   final secureStorageService = SecureStorageService();
   final networkService = NetworkService(
-    webhookUrl: Secrets.webhookUrl,
+    zeiterfassungkUrl: Secrets.zeiterfassungkUrl,
     apiKey: Secrets.apiKey,
     verifyUserUrl: Secrets.verifyUserUrl,
     setPasswordUrl: Secrets.setPasswordUrl,
