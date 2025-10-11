@@ -108,7 +108,7 @@ class AuthStateNotifier extends ChangeNotifier {
       _state = _state.copyWith(
         isLoading: false,
         currentStep: AuthStep.passwordSetup,
-        pendingUserId: response.userId,
+        pendingUserId: response.mitarbeiterId,
         pendingEmail: response.email,
         pendingFirstName: firstName,
         pendingLastName: lastName,
@@ -151,7 +151,7 @@ class AuthStateNotifier extends ChangeNotifier {
 
       // Erstelle Request
       final request = PasswordSetupRequest(
-        userId: _state.pendingUserId!,
+        mitarbeiterId: _state.pendingUserId!,
         newPassword: password,
       );
 
@@ -160,7 +160,7 @@ class AuthStateNotifier extends ChangeNotifier {
 
       // Erstelle lokales Profil
       final profile = UserProfile(
-        userId: _state.pendingUserId!,
+        mitarbeiterId: _state.pendingUserId!,
         firstName: _state.pendingFirstName!,
         lastName: _state.pendingLastName!,
         email: _state.pendingEmail,

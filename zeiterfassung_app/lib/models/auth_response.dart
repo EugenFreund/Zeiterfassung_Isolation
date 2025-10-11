@@ -3,13 +3,17 @@
 /// Enthält das Ergebnis der User-Verifizierung
 class AuthResponse {
   final bool success;
-  final String? userId;
+  final String? mitarbeiterId;
+  final String? firstName;
+  final String? lastName;
   final String? email;
   final String? errorMessage;
 
   AuthResponse({
     required this.success,
-    this.userId,
+    this.mitarbeiterId,
+    this.firstName,
+    this.lastName,
     this.email,
     this.errorMessage,
   });
@@ -18,7 +22,9 @@ class AuthResponse {
   factory AuthResponse.fromJson(Map<String, dynamic> json) {
     return AuthResponse(
       success: json['success'] as bool? ?? false,
-      userId: json['userId'] as String?,
+      mitarbeiterId: json['mitarbeiterId'] as String?,
+      firstName: json['firstName'] as String?,
+      lastName: json['lastName'] as String?,
       email: json['email'] as String?,
       errorMessage: json['errorMessage'] as String?,
     );
@@ -28,7 +34,9 @@ class AuthResponse {
   Map<String, dynamic> toJson() {
     return {
       'success': success,
-      'userId': userId,
+      'mitarbeiterId': mitarbeiterId,
+      'firstName': firstName,
+      'lastName': lastName,
       'email': email,
       'errorMessage': errorMessage,
     };
@@ -36,11 +44,11 @@ class AuthResponse {
 
   /// Prüft ob die Verifizierung erfolgreich war und alle nötigen Daten vorhanden sind
   bool isValidSuccess() {
-    return success && userId != null && userId!.isNotEmpty;
+    return success && mitarbeiterId != null && mitarbeiterId!.isNotEmpty;
   }
 
   @override
   String toString() {
-    return 'AuthResponse(success: $success, userId: $userId, email: $email, errorMessage: $errorMessage)';
+    return 'AuthResponse(success: $success, mitarbeiterId: $mitarbeiterId, firstName: $firstName, lastName: $lastName, email: $email, errorMessage: $errorMessage)';
   }
 }

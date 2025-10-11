@@ -2,29 +2,29 @@
 /// 
 /// Wird an das Backend gesendet um ein neues Passwort zu setzen
 class PasswordSetupRequest {
-  final String userId;
+  final String mitarbeiterId;
   final String newPassword;
 
   PasswordSetupRequest({
-    required this.userId,
+    required this.mitarbeiterId,
     required this.newPassword,
   });
 
   /// Konvertiert den Request zu JSON für die Backend-Kommunikation
   Map<String, dynamic> toJson() {
     return {
-      'userId': userId,
+      'mitarbeiterId': mitarbeiterId,
       'newPassword': newPassword,
     };
   }
 
   /// Validiert die Eingaben
   bool isValid() {
-    return userId.isNotEmpty && newPassword.isNotEmpty;
+    return mitarbeiterId.isNotEmpty && newPassword.isNotEmpty;
   }
 
   @override
   String toString() {
-    return 'PasswordSetupRequest(userId: $userId)';
+    return 'PasswordSetupRequest(mitarbeiterId: $mitarbeiterId)';
   }
 }

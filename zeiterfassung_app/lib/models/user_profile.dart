@@ -2,14 +2,14 @@
 /// 
 /// Speichert die Benutzerdaten lokal verschlüsselt
 class UserProfile {
-  final String userId;
+  final String mitarbeiterId;
   final String firstName;
   final String lastName;
   final String? email;
   final DateTime createdAt;
 
   UserProfile({
-    required this.userId,
+    required this.mitarbeiterId,
     required this.firstName,
     required this.lastName,
     this.email,
@@ -18,7 +18,7 @@ class UserProfile {
 
   /// Validiert die Pflichtfelder
   bool isValid() {
-    return userId.isNotEmpty && 
+    return mitarbeiterId.isNotEmpty && 
            firstName.isNotEmpty && 
            lastName.isNotEmpty;
   }
@@ -26,7 +26,7 @@ class UserProfile {
   /// Konvertiert das Profil zu JSON für die Speicherung
   Map<String, dynamic> toJson() {
     return {
-      'userId': userId,
+      'mitarbeiterId': mitarbeiterId,
       'firstName': firstName,
       'lastName': lastName,
       'email': email,
@@ -37,8 +37,9 @@ class UserProfile {
   /// Erstellt ein UserProfile aus JSON
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     // Validierung der Pflichtfelder
-    if (json['userId'] == null || json['userId'].toString().isEmpty) {
-      throw ArgumentError('userId ist erforderlich');
+    final mitarbeiterIdValue = json['mitarbeiterId'] ?? json['userId']; // Backward compatibility
+    if (mitarbeiterIdValue == null || mitarbeiterIdValue.toString().isEmpty) {
+      throw ArgumentError('mitarbeiterId ist erforderlich');
     }
     if (json['firstName'] == null || json['firstName'].toString().isEmpty) {
       throw ArgumentError('firstName ist erforderlich');
@@ -51,7 +52,7 @@ class UserProfile {
     }
 
     return UserProfile(
-      userId: json['userId'] as String,
+      mitarbeiterId: mitarbeiterIdValue as String,
       firstName: json['firstName'] as String,
       lastName: json['lastName'] as String,
       email: json['email'] as String?,
@@ -61,14 +62,14 @@ class UserProfile {
 
   /// Erstellt eine Kopie mit geänderten Werten
   UserProfile copyWith({
-    String? userId,
+    String? mitarbeiterId,
     String? firstName,
     String? lastName,
     String? email,
     DateTime? createdAt,
   }) {
     return UserProfile(
-      userId: userId ?? this.userId,
+      mitarbeiterId: mitarbeiterId ?? this.mitarbeiterId,
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       email: email ?? this.email,
@@ -78,14 +79,14 @@ class UserProfile {
 
   @override
   String toString() {
-    return 'UserProfile(userId: $userId, firstName: $firstName, lastName: $lastName, email: $email)';
+    return 'UserProfile(mitarbeiterId: $mitarbeiterId, firstName: $firstName, lastName: $lastName, email: $email)';
   }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is UserProfile &&
-        other.userId == userId &&
+        other.mitarbeiterId == mitarbeiterId &&
         other.firstName == firstName &&
         other.lastName == lastName &&
         other.email == email &&
@@ -94,6 +95,6 @@ class UserProfile {
 
   @override
   int get hashCode {
-    return Object.hash(userId, firstName, lastName, email, createdAt);
+    return Object.hash(mitarbeiterId, firstName, lastName, email, createdAt);
   }
 }

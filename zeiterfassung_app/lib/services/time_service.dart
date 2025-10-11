@@ -20,7 +20,7 @@ class TimeService {
   final StorageService _storageService;
   final GPSService _gpsService;
   final NetworkService _networkService;
-  final String mitarbeiterId;
+  final String Function() getMitarbeiterId;
 
   final Queue<_ActionQueueItem> _actionQueue = Queue();
   bool _isProcessingQueue = false;
@@ -29,7 +29,7 @@ class TimeService {
     required StorageService storageService,
     required GPSService gpsService,
     required NetworkService networkService,
-    required this.mitarbeiterId,
+    required this.getMitarbeiterId,
   }) : _storageService = storageService,
        _gpsService = gpsService,
        _networkService = networkService;
@@ -44,11 +44,13 @@ class TimeService {
     await _updateWorkStatus(action);
 
     // Aktion zur Queue hinzufügen
-    _actionQueue.add(_ActionQueueItem(
-      action,
-      onBackgroundSyncComplete,
-      onBackgroundSyncFailed,
-    ));
+    _actionQueue.add(
+      _ActionQueueItem(
+        action,
+        onBackgroundSyncComplete,
+        onBackgroundSyncFailed,
+      ),
+    );
 
     // Queue-Verarbeitung starten (falls nicht bereits läuft)
     _processQueue();
@@ -81,7 +83,7 @@ class TimeService {
         aktion: item.action,
         latitude: location.latitude,
         longitude: location.longitude,
-        mitarbeiterId: mitarbeiterId,
+        mitarbeiterId: getMitarbeiterId(),
         synced: false,
       );
 
@@ -95,7 +97,7 @@ class TimeService {
         aktion: item.action,
         latitude: '0.0',
         longitude: '0.0',
-        mitarbeiterId: mitarbeiterId,
+        mitarbeiterId: getMitarbeiterId(),
         synced: false,
       );
       await _storageService.saveTimeEntry(entry);

@@ -50,13 +50,16 @@ void main() async {
   // Initialisiere Auth-State
   await authStateNotifier.initialize();
 
-  // TimeService wird später mit userId aus Profil initialisiert
+  // TimeService mit Callback für mitarbeiterId
   final timeService = TimeService(
     storageService: storageService,
     gpsService: gpsService,
     networkService: networkService,
-    mitarbeiterId:
-        AppConfig.mitarbeiterId, // Fallback, wird durch Profil ersetzt
+    getMitarbeiterId: () {
+      // Hole mitarbeiterId aus dem aktuellen AuthState
+      final profile = authStateNotifier.state.profile;
+      return profile?.mitarbeiterId ?? AppConfig.mitarbeiterId;
+    },
   );
 
   // Erstelle AppStateNotifier

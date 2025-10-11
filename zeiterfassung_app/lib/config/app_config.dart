@@ -1,10 +1,4 @@
 class AppConfig {
-  // Webhook URL für Backend
-  static const String webhookUrl = String.fromEnvironment(
-    'WEBHOOK_URL',
-    defaultValue: 'https://dynun8n.kozow.com/webhook-test/zeiterfassung',
-  );
-
   // API Key für Webhook-Authentifizierung
   // WICHTIG: Niemals den echten Key hier eintragen!
   // Verwende stattdessen: flutter run --dart-define=API_KEY=dein-key
