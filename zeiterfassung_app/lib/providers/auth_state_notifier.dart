@@ -107,10 +107,11 @@ class AuthStateNotifier extends ChangeNotifier {
 
       // Erstelle lokales Profil
       final profile = UserProfile(
-        mitarbeiterId: response.mitarbeiterId!,
+        userId: response.userId!,
         firstName: response.firstName!,
         lastName: response.lastName!,
         email: response.email,
+        rolle: response.rolle ?? 'user', // Rolle aus Backend-Response
         createdAt: DateTime.now(),
       );
 
@@ -171,7 +172,7 @@ class AuthStateNotifier extends ChangeNotifier {
       _state = _state.copyWith(
         isLoading: false,
         currentStep: AuthStep.passwordSetup,
-        pendingUserId: response.mitarbeiterId,
+        pendingUserId: response.userId,
         pendingEmail: response.email,
         pendingFirstName: firstName,
         pendingLastName: lastName,
@@ -214,7 +215,7 @@ class AuthStateNotifier extends ChangeNotifier {
 
       // Erstelle Request
       final request = PasswordSetupRequest(
-        mitarbeiterId: _state.pendingUserId!,
+        userId: _state.pendingUserId!,
         newPassword: password,
       );
 
@@ -223,10 +224,11 @@ class AuthStateNotifier extends ChangeNotifier {
 
       // Erstelle lokales Profil
       final profile = UserProfile(
-        mitarbeiterId: _state.pendingUserId!,
+        userId: _state.pendingUserId!,
         firstName: _state.pendingFirstName!,
         lastName: _state.pendingLastName!,
         email: _state.pendingEmail,
+        rolle: 'user', // Standardrolle für neue Benutzer
         createdAt: DateTime.now(),
       );
 

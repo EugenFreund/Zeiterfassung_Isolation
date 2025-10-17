@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_state_notifier.dart';
 import '../models/time_entry_response.dart';
+import '../models/action_type.dart';
 import '../models/auth_exception.dart';
 import '../services/time_entries_service.dart';
 import '../services/network_service.dart';
@@ -24,7 +25,8 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
   List<TimeEntryData> _timeEntries = [];
   bool _isLoading = false;
   String? _errorMessage;
-  String _selectedPeriod = 'recent'; // recent, today, week, month
+  String? _backendMessage;
+  String _selectedPeriod = 'today'; // today, week (default: today)
 
   @override
   bool get wantKeepAlive => true;
@@ -63,26 +65,22 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _backendMessage = null;
     });
 
     try {
       TimeEntryResponse response;
 
       switch (_selectedPeriod) {
-        case 'today':
-          response = await _timeEntriesService.getTodayTimeEntries(
-            profile.mitarbeiterId,
-          );
-          break;
         case 'week':
           response = await _timeEntriesService.getWeekTimeEntries(
-            profile.mitarbeiterId,
+            profile.userId,
           );
           break;
-        case 'recent':
+        case 'today':
         default:
-          response = await _timeEntriesService.getRecentTimeEntries(
-            profile.mitarbeiterId,
+          response = await _timeEntriesService.getTodayTimeEntries(
+            profile.userId,
           );
           break;
       }
@@ -90,6 +88,7 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
       if (response.success) {
         setState(() {
           _timeEntries = response.entries;
+          _backendMessage = response.message;
           _isLoading = false;
         });
       } else {
@@ -125,7 +124,7 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
-        throw 'Could not launch $gpsLink';
+        throw 'Keine Karten-App verfügbar';
       }
     } catch (e) {
       if (mounted) {
@@ -138,13 +137,11 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
 
   String _getPeriodTitle() {
     switch (_selectedPeriod) {
-      case 'today':
-        return 'Heute';
       case 'week':
         return 'Diese Woche';
-      case 'recent':
+      case 'today':
       default:
-        return 'Letzte Einträge';
+        return 'Heute';
     }
   }
 
@@ -165,10 +162,6 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
               _loadTimeEntries();
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'recent',
-                child: Text('Letzte Einträge'),
-              ),
               const PopupMenuItem(value: 'today', child: Text('Heute')),
               const PopupMenuItem(value: 'week', child: Text('Diese Woche')),
             ],
@@ -228,12 +221,12 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
             Icon(Icons.access_time, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
-              'Keine Zeiteinträge gefunden',
+              _getEmptyStateTitle(),
               style: TextStyle(color: Colors.grey[600], fontSize: 16),
             ),
             const SizedBox(height: 8),
             Text(
-              'Für den gewählten Zeitraum wurden keine Einträge gefunden.',
+              _getEmptyStateMessage(),
               style: TextStyle(color: Colors.grey[500], fontSize: 14),
               textAlign: TextAlign.center,
             ),
@@ -308,21 +301,46 @@ class _TimeOverviewScreenState extends State<TimeOverviewScreen>
     );
   }
 
-  Color _getActionColor(String aktion) {
-    switch (aktion.toLowerCase()) {
-      case 'arbeitsbeginn':
-      case 'kommen':
+  Color _getActionColor(ActionType aktion) {
+    switch (aktion) {
+      case ActionType.start:
         return Colors.green[100]!;
-      case 'arbeitsende':
-      case 'gehen':
+      case ActionType.end:
         return Colors.red[100]!;
-      case 'pausenbeginn':
-      case 'pausestart':
+      case ActionType.pauseStart:
         return Colors.orange[100]!;
-      case 'pausenende':
+      case ActionType.pauseEnd:
         return Colors.blue[100]!;
+    }
+  }
+
+  String _getEmptyStateTitle() {
+    // Verwende Backend-Nachricht falls vorhanden
+    if (_backendMessage != null && _backendMessage!.isNotEmpty) {
+      return 'Keine Zeiteinträge gefunden';
+    }
+    
+    switch (_selectedPeriod) {
+      case 'week':
+        return 'Keine Einträge diese Woche';
+      case 'today':
       default:
-        return Colors.grey[100]!;
+        return 'Heute noch keine Einträge';
+    }
+  }
+
+  String _getEmptyStateMessage() {
+    // Verwende Backend-Nachricht falls vorhanden
+    if (_backendMessage != null && _backendMessage!.isNotEmpty) {
+      return _backendMessage!;
+    }
+    
+    switch (_selectedPeriod) {
+      case 'week':
+        return 'Für diese Woche wurden noch keine Zeiteinträge erfasst.';
+      case 'today':
+      default:
+        return 'Heute wurden noch keine Arbeitszeiten erfasst.';
     }
   }
 }

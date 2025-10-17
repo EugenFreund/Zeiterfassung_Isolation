@@ -1,0 +1,402 @@
+{
+  "name": "Auth - User Login (with Role Support)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "auth/login",
+        "httpMethod": "POST",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-login",
+      "name": "Webhook - User Login",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate login request\nconst body = $json.body;\n\nif (!body || !body.mitarbeiterId || !body.password) {\n  return [{\n    json: {\n      isValid: false,\n      errorMessage: 'MitarbeiterId and password are required'\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    isValid: true,\n    mitarbeiterId: body.mitarbeiterId.trim(),\n    password: body.password\n  }\n}];"
+      },
+      "id": "validate-login-request",
+      "name": "Validate Login Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "validation-check",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-validation",
+      "name": "Check Validation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"errorMessage\": \"{{ $json.errorMessage }}\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-validation-error",
+      "name": "Respond Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",\n        "query": "SELECT \n  id,\n  mitarbeiter_id,\n  vorname,\n  nachname,\n  rolle,\n  password_hash,\n  is_activated,\n  password_reset_required,\n  last_login\nFROM users \nWHERE mitarbeiter_id = $1",
+        "options": {
+          "queryParameters": {
+            "parameters": [
+              {
+                "parameter": "={{ $json.mitarbeiterId }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "get-user",
+      "name": "Get User from DB",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "postgres-credentials",
+          "name": "Zeiterfassung DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "user-exists",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-user-exists",
+      "name": "Check User Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"errorMessage\": \"Invalid credentials\"\n}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "respond-invalid-credentials",
+      "name": "Respond Invalid Credentials",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify password and check account status\nconst crypto = require('crypto');\n\nconst userData = $json;\nconst inputPassword = $('Validate Login Request').item.json.password;\n\n// Hash input password for comparison\nconst hashedInputPassword = crypto.createHash('sha256').update(inputPassword).digest('base64');\n\n// Check password\nconst passwordMatch = hashedInputPassword === userData.password_hash;\n\n// Check account status\nconst isActivated = userData.is_activated;\nconst passwordResetRequired = userData.password_reset_required;\n\nreturn [{\n  json: {\n    passwordMatch,\n    isActivated,\n    passwordResetRequired,\n    userData: {\n      id: userData.id,\n      mitarbeiterId: userData.mitarbeiter_id,\n      vorname: userData.vorname,\n      nachname: userData.nachname,\n      rolle: userData.rolle,\n      lastLogin: userData.last_login\n    }\n  }\n}];"
+      },
+      "id": "verify-credentials",
+      "name": "Verify Credentials",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "password-match",
+              "leftValue": "={{ $json.passwordMatch }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            },
+            {
+              "id": "account-activated",
+              "leftValue": "={{ $json.isActivated }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-credentials",
+      "name": "Check Credentials",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE users SET last_login = NOW() WHERE id = $1",
+        "options": {
+          "queryParameters": {
+            "parameters": [
+              {
+                "parameter": "={{ $json.userData.id }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "update-last-login",
+      "name": "Update Last Login",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1780,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "postgres-credentials",
+          "name": "Zeiterfassung DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"profile\": {\n    \"id\": \"{{ $('Verify Credentials').item.json.userData.id }}\",\n    \"mitarbeiterId\": \"{{ $('Verify Credentials').item.json.userData.mitarbeiterId }}\",\n    \"vorname\": \"{{ $('Verify Credentials').item.json.userData.vorname }}\",\n    \"nachname\": \"{{ $('Verify Credentials').item.json.userData.nachname }}\",\n    \"rolle\": \"{{ $('Verify Credentials').item.json.userData.rolle }}\",\n    \"lastLogin\": \"{{ $('Verify Credentials').item.json.userData.lastLogin }}\"\n  },\n  \"passwordResetRequired\": {{ $('Verify Credentials').item.json.passwordResetRequired }}\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-success",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Auth - User Login (with Role Support)\n\n**Purpose:** Authenticate user and return profile with role information\n\n**Endpoint:** POST /auth/login\n\n**Request Body:**\n```json\n{\n  \"mitarbeiterId\": \"user-id\",\n  \"password\": \"user-password\"\n}\n```\n\n**Process:**\n1. Validate request data\n2. Look up user in database\n3. Verify password (SHA256 + Base64)\n4. Check account activation status\n5. Update last login timestamp\n6. Return user profile with role\n\n**Response Format:**\n```json\n{\n  \"success\": true,\n  \"profile\": {\n    \"id\": \"uuid\",\n    \"mitarbeiterId\": \"user-id\",\n    \"vorname\": \"Max\",\n    \"nachname\": \"Mustermann\",\n    \"rolle\": \"admin\",\n    \"lastLogin\": \"2024-01-01T10:00:00Z\"\n  },\n  \"passwordResetRequired\": false\n}\n```\n\n**Key Changes from Original:**\n- Added `rolle` field to database query\n- Included `rolle` in response profile\n- Added `passwordResetRequired` flag\n- Enhanced error handling\n\n**Error Responses:**\n- 400: Invalid request data\n- 401: Invalid credentials or inactive account\n- 500: Server error",
+        "height": 520,
+        "width": 340
+      },
+      "id": "documentation",
+      "name": "Documentation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - User Login": {
+      "main": [
+        [
+          {
+            "node": "Validate Login Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Login Request": {
+      "main": [
+        [
+          {
+            "node": "Check Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Validation": {
+      "main": [
+        [
+          {
+            "node": "Get User from DB",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User from DB": {
+      "main": [
+        [
+          {
+            "node": "Check User Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check User Exists": {
+      "main": [
+        [
+          {
+            "node": "Verify Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Credentials": {
+      "main": [
+        [
+          {
+            "node": "Check Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Credentials": {
+      "main": [
+        [
+          {
+            "node": "Update Last Login",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Last Login": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "login-with-roles-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "id": "auth-workflows",
+      "name": "Auth Workflows"
+    }
+  ]
+}

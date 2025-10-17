@@ -1,12 +1,12 @@
 /// Request-Model für Zeiteinträge-Abfrage
 class TimeEntriesRequest {
-  final String mitarbeiterId;
+  final String userId;
   final String? startDate;
   final String? endDate;
   final int? limit;
 
   TimeEntriesRequest({
-    required this.mitarbeiterId,
+    required this.userId,
     this.startDate,
     this.endDate,
     this.limit,
@@ -15,7 +15,7 @@ class TimeEntriesRequest {
   /// Konvertiert den Request zu JSON für die Backend-Kommunikation
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{
-      'mitarbeiterId': mitarbeiterId,
+      'userId': userId,
     };
 
     if (startDate != null && startDate!.isNotEmpty) {
@@ -35,11 +35,11 @@ class TimeEntriesRequest {
 
   /// Validiert die Eingaben
   bool isValid() {
-    return mitarbeiterId.trim().isNotEmpty;
+    return userId.trim().isNotEmpty;
   }
 
   @override
   String toString() {
-    return 'TimeEntriesRequest(mitarbeiterId: $mitarbeiterId, startDate: $startDate, endDate: $endDate, limit: $limit)';
+    return 'TimeEntriesRequest(userId: $userId, startDate: $startDate, endDate: $endDate, limit: $limit)';
   }
 }

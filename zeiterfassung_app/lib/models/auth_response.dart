@@ -3,18 +3,20 @@
 /// Enthält das Ergebnis der User-Verifizierung
 class AuthResponse {
   final bool success;
-  final String? mitarbeiterId;
+  final String? userId;
   final String? firstName;
   final String? lastName;
   final String? email;
+  final String? rolle; // Benutzerrolle aus Backend-Response
   final String? errorMessage;
 
   AuthResponse({
     required this.success,
-    this.mitarbeiterId,
+    this.userId,
     this.firstName,
     this.lastName,
     this.email,
+    this.rolle,
     this.errorMessage,
   });
 
@@ -22,11 +24,12 @@ class AuthResponse {
   factory AuthResponse.fromJson(Map<String, dynamic> json) {
     return AuthResponse(
       success: json['success'] as bool? ?? false,
-      mitarbeiterId: json['mitarbeiterId'] as String?,
-      firstName: json['firstName'] as String?,
-      lastName: json['lastName'] as String?,
+      userId: json['userId'] as String?,
+      firstName: json['firstName'] as String? ?? json['vorname'] as String?,
+      lastName: json['lastName'] as String? ?? json['nachname'] as String?,
       email: json['email'] as String?,
-      errorMessage: json['errorMessage'] as String?,
+      rolle: json['rolle'] as String? ?? 'user', // Standardrolle wenn nicht vorhanden
+      errorMessage: json['errorMessage'] as String? ?? json['message'] as String?,
     );
   }
 
@@ -34,21 +37,22 @@ class AuthResponse {
   Map<String, dynamic> toJson() {
     return {
       'success': success,
-      'mitarbeiterId': mitarbeiterId,
+      'userId': userId,
       'firstName': firstName,
       'lastName': lastName,
       'email': email,
+      'rolle': rolle,
       'errorMessage': errorMessage,
     };
   }
 
   /// Prüft ob die Verifizierung erfolgreich war und alle nötigen Daten vorhanden sind
   bool isValidSuccess() {
-    return success && mitarbeiterId != null && mitarbeiterId!.isNotEmpty;
+    return success && userId != null && userId!.isNotEmpty;
   }
 
   @override
   String toString() {
-    return 'AuthResponse(success: $success, mitarbeiterId: $mitarbeiterId, firstName: $firstName, lastName: $lastName, email: $email, errorMessage: $errorMessage)';
+    return 'AuthResponse(success: $success, userId: $userId, firstName: $firstName, lastName: $lastName, email: $email, rolle: $rolle, errorMessage: $errorMessage)';
   }
 }

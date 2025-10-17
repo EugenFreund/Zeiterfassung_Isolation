@@ -11,6 +11,8 @@ import 'services/time_service.dart';
 import 'services/secure_storage_service.dart';
 import 'services/auth_service.dart';
 import 'services/profile_service.dart';
+import 'services/admin_service.dart';
+import 'services/role_service.dart';
 import 'widgets/auth_gate.dart';
 
 void main() async {
@@ -33,6 +35,9 @@ void main() async {
     userCheckUrl: Secrets.userCheckUrl,
     userLoginUrl: Secrets.userLoginUrl,
     getTimeEntriesUrl: Secrets.getTimeEntriesUrl,
+    getAllUsersUrl: Secrets.getAllUsersUrl,
+    resetPasswordUrl: Secrets.resetPasswordUrl,
+    createUserUrl: Secrets.createUserUrl,
   );
 
   final authService = AuthService(
@@ -44,6 +49,13 @@ void main() async {
     secureStorageService: secureStorageService,
   );
 
+  // Initialisiere Admin-Services
+  final adminService = AdminService(
+    networkService: networkService,
+  );
+
+  final roleService = RoleService();
+
   // Erstelle AuthStateNotifier
   final authStateNotifier = AuthStateNotifier(
     authService: authService,
@@ -53,15 +65,15 @@ void main() async {
   // Initialisiere Auth-State
   await authStateNotifier.initialize();
 
-  // TimeService mit Callback für mitarbeiterId
+  // TimeService mit Callback für userId
   final timeService = TimeService(
     storageService: storageService,
     gpsService: gpsService,
     networkService: networkService,
-    getMitarbeiterId: () {
-      // Hole mitarbeiterId aus dem aktuellen AuthState
+    getUserId: () {
+      // Hole userId aus dem aktuellen AuthState
       final profile = authStateNotifier.state.profile;
-      return profile?.mitarbeiterId ?? AppConfig.mitarbeiterId;
+      return profile?.userId ?? AppConfig.userId;
     },
   );
 
@@ -79,6 +91,8 @@ void main() async {
       appStateNotifier: appStateNotifier,
       authStateNotifier: authStateNotifier,
       authService: authService,
+      adminService: adminService,
+      roleService: roleService,
     ),
   );
 }
@@ -87,12 +101,16 @@ class MyApp extends StatelessWidget {
   final AppStateNotifier appStateNotifier;
   final AuthStateNotifier authStateNotifier;
   final AuthService authService;
+  final AdminService adminService;
+  final RoleService roleService;
 
   const MyApp({
     super.key,
     required this.appStateNotifier,
     required this.authStateNotifier,
     required this.authService,
+    required this.adminService,
+    required this.roleService,
   });
 
   @override
@@ -102,6 +120,8 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: authStateNotifier),
         ChangeNotifierProvider.value(value: appStateNotifier),
         Provider.value(value: authService),
+        Provider.value(value: adminService),
+        Provider.value(value: roleService),
       ],
       child: MaterialApp(
         title: 'Zeiterfassung',

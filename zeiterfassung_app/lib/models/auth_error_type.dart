@@ -12,12 +12,27 @@ enum AuthErrorType {
   /// Benutzer existiert nicht
   userNotFound,
   
+  /// Benutzer existiert bereits
+  userAlreadyExists,
+  
   /// Passwort zu schwach
   weakPassword,
   
   /// Passwörter stimmen nicht überein
   passwordMismatch,
   
+  /// Unzureichende Berechtigungen
+  insufficientPermissions,
+  
+  /// Validierungsfehler
+  validationError,
+  
+  /// Zeitüberschreitung
+  timeoutError,
+  
   /// Unbekannter Fehler
   unknown,
+  
+  /// Alias für unknown (für Kompatibilität)
+  unknownError,
 }

@@ -6,9 +6,9 @@ class Validation {
   static bool isValidTimeEntry(TimeEntry entry) {
     return entry.id.isNotEmpty &&
         TimeUtils.isValidTimestamp(entry.timestamp) &&
-        entry.latitude.isNotEmpty &&
-        entry.longitude.isNotEmpty &&
-        entry.mitarbeiterId.isNotEmpty;
+        entry.lat.isNotEmpty &&
+        entry.lon.isNotEmpty &&
+        entry.userId.isNotEmpty;
   }
 
   /// Validiert ob GPS-Koordinaten im gültigen Format sind
@@ -39,8 +39,8 @@ class Validation {
     return value >= -180 && value <= 180;
   }
 
-  /// Validiert Mitarbeiter-ID (nicht leer)
-  static bool isValidMitarbeiterId(String id) {
+  /// Validiert User-ID (nicht leer)
+  static bool isValidUserId(String id) {
     return id.trim().isNotEmpty;
   }
 }

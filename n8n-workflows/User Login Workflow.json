@@ -1,7 +1,7 @@
 {
-  "createdAt": "2025-10-11T17:03:41.919Z",
-  "updatedAt": "2025-10-11T22:36:26.000Z",
-  "id": "9EhMEZrIPZqK7sZL",
+  "createdAt": "2025-10-13T21:45:52.138Z",
+  "updatedAt": "2025-10-16T19:03:10.345Z",
+  "id": "PbCzAFUmBvmSlew0",
   "name": "User Login Workflow",
   "active": true,
   "isArchived": false,
@@ -17,19 +17,18 @@
       "typeVersion": 2.1,
       "webhookId": "user-login",
       "name": "Webhook - User Login",
-      "id": "webhook-login",
+      "id": "e4a9f8f1-b715-4339-9689-db37d8ac132f",
       "position": [
-        480,
-        304
+        -864,
+        192
       ],
       "type": "n8n-nodes-base.webhook",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "JAUCEU7Nu75szsgj",
-          "name": "Header Auth Zeiterfassung Firma"
+          "id": "VC6MhSQBRXbQe4HP",
+          "name": "Zeiterfassung App"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "parameters": {
@@ -59,89 +58,12 @@
       },
       "name": "Set - Extract Login Data",
       "typeVersion": 3.4,
-      "id": "set-extract-login",
+      "id": "bf7c75e0-1e59-4209-a7e1-08fb5b409390",
       "position": [
-        688,
-        304
+        -656,
+        192
       ],
       "type": "n8n-nodes-base.set"
-    },
-    {
-      "parameters": {
-        "operation": "get",
-        "dataTableId": {
-          "__rl": true,
-          "value": "9HJBt0B36zeHg0sZ",
-          "mode": "list",
-          "cachedResultName": "mitarbeiter",
-          "cachedResultUrl": "/projects/yHSdHd3fqdMrWbjf/datatables/9HJBt0B36zeHg0sZ"
-        },
-        "matchType": "allConditions",
-        "filters": {
-          "conditions": [
-            {
-              "keyName": "first_name",
-              "condition": "ilike",
-              "keyValue": "={{ $json.firstName }}"
-            },
-            {
-              "keyName": "last_name",
-              "condition": "ilike",
-              "keyValue": "={{ $json.lastName }}"
-            }
-          ]
-        }
-      },
-      "name": "Get Mitarbeiter",
-      "typeVersion": 1,
-      "id": "get-mitarbeiter-login",
-      "position": [
-        912,
-        304
-      ],
-      "type": "n8n-nodes-base.dataTable"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "typeValidation": "strict",
-            "version": 2,
-            "caseSensitive": true,
-            "leftValue": ""
-          },
-          "conditions": [
-            {
-              "id": "name-match",
-              "leftValue": "={{ $json.first_name.toLowerCase() }}",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              },
-              "rightValue": "={{ $('Set - Extract Login Data').item.json.firstName.toLowerCase() }}"
-            },
-            {
-              "id": "lastname-match",
-              "leftValue": "={{ $json.last_name.toLowerCase() }}",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              },
-              "rightValue": "={{ $('Set - Extract Login Data').item.json.lastName.toLowerCase() }}"
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "name": "IF - User Exists?",
-      "typeVersion": 2.2,
-      "id": "if-user-exists-login",
-      "position": [
-        1104,
-        304
-      ],
-      "type": "n8n-nodes-base.if"
     },
     {
       "parameters": {
@@ -170,10 +92,10 @@
       },
       "name": "IF - User Activated?",
       "typeVersion": 2.2,
-      "id": "if-user-activated",
+      "id": "7b8c5e69-81a2-4e9b-9f3d-b9c7d962ee1c",
       "position": [
-        1344,
-        304
+        -208,
+        192
       ],
       "type": "n8n-nodes-base.if"
     },
@@ -184,10 +106,10 @@
       },
       "name": "Crypto - Hash Password",
       "typeVersion": 1,
-      "id": "crypto-login",
+      "id": "11575f94-5ace-49c7-8473-90ea73fccdd5",
       "position": [
-        1584,
-        304
+        32,
+        176
       ],
       "type": "n8n-nodes-base.crypto"
     },
@@ -203,7 +125,7 @@
           "conditions": [
             {
               "id": "password-match",
-              "leftValue": "={{ $('Get Mitarbeiter').item.json.password_hash }}",
+              "leftValue": "={{ $('PostgreSQL - Get User').item.json.password_hash }}",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -217,48 +139,29 @@
       },
       "name": "IF - Password Correct?",
       "typeVersion": 2.2,
-      "id": "if-password-correct",
+      "id": "e1f9eaf4-445a-4562-96af-6cdf2ae7690d",
       "position": [
-        1792,
-        304
+        240,
+        176
       ],
       "type": "n8n-nodes-base.if"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ {\n  \"success\": true,\n  \"message\": \"Login erfolgreich\",\n  \"mitarbeiterId\": $('Get Mitarbeiter').item.json.mitarbeiter_id,\n  \"email\": $('Get Mitarbeiter').item.json.email,\n  \"firstName\": $('Get Mitarbeiter').item.json.first_name,\n  \"lastName\": $('Get Mitarbeiter').item.json.last_name\n} }}",
+        "responseBody": "={{ {\n  \"success\": true,\n  \"message\": \"Login erfolgreich\",\n  \"userId\": $('PostgreSQL - Get User').item.json.id,\n  \"vorname\": $('PostgreSQL - Get User').item.json.vorname,\n  \"nachname\": $('PostgreSQL - Get User').item.json.nachname,\n  \"rolle\": $('PostgreSQL - Get User').item.json.rolle,\n  \"isAdmin\": $('PostgreSQL - Get User').item.json.rolle === 'admin'\n} }}",
         "options": {
           "responseCode": 200
         }
       },
       "name": "Respond - Login Success",
       "typeVersion": 1,
-      "id": "respond-login-success",
+      "id": "63b43bc5-7048-4295-b285-ca01efb4a2a0",
       "position": [
-        2000,
-        304
+        512,
+        192
       ],
-      "type": "n8n-nodes-base.respondToWebhook",
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ {\"success\": false, \"errorMessage\": \"Benutzer nicht gefunden\"} }}",
-        "options": {
-          "responseCode": 404
-        }
-      },
-      "name": "Respond - User Not Found",
-      "typeVersion": 1,
-      "id": "respond-user-not-found-login",
-      "position": [
-        1344,
-        112
-      ],
-      "type": "n8n-nodes-base.respondToWebhook",
-      "onError": "continueRegularOutput"
+      "type": "n8n-nodes-base.respondToWebhook"
     },
     {
       "parameters": {
@@ -270,13 +173,12 @@
       },
       "name": "Respond - Not Activated",
       "typeVersion": 1,
-      "id": "respond-not-activated",
+      "id": "40d7e1d9-aa9f-4847-8657-73c8f98d74a9",
       "position": [
-        1568,
-        112
+        16,
+        32
       ],
-      "type": "n8n-nodes-base.respondToWebhook",
-      "onError": "continueRegularOutput"
+      "type": "n8n-nodes-base.respondToWebhook"
     },
     {
       "parameters": {
@@ -288,67 +190,38 @@
       },
       "name": "Respond - Wrong Password",
       "typeVersion": 1,
-      "id": "respond-wrong-password-login",
+      "id": "84e17133-5615-4bd2-bcc4-c7bc49f78e6f",
       "position": [
-        2000,
-        112
+        512,
+        0
       ],
-      "type": "n8n-nodes-base.respondToWebhook",
-      "onError": "continueRegularOutput"
+      "type": "n8n-nodes-base.respondToWebhook"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  id,\n  vorname,\n  nachname,\n  password_hash,\n  rolle,\n  is_activated,\n  is_locked,\n  failed_login_attempts\nFROM users \nWHERE LOWER(vorname) = LOWER($1) \n  AND LOWER(nachname) = LOWER($2) \n  AND is_activated = true\nLIMIT 1",
+        "options": {
+          "queryReplacement": "={{ $json.firstName }},{{ $json.lastName }}"
+        }
+      },
+      "id": "postgres-get-user",
+      "name": "PostgreSQL - Get User",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -432,
+        192
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qAiTCVB4EJ6Q9jkX",
+          "name": "Postgres Local"
+        }
+      }
     }
   ],
   "connections": {
-    "Webhook - User Login": {
-      "main": [
-        [
-          {
-            "node": "Set - Extract Login Data",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set - Extract Login Data": {
-      "main": [
-        [
-          {
-            "node": "Get Mitarbeiter",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Mitarbeiter": {
-      "main": [
-        [
-          {
-            "node": "IF - User Exists?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "IF - User Exists?": {
-      "main": [
-        [
-          {
-            "node": "IF - User Activated?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Respond - User Not Found",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "IF - User Activated?": {
       "main": [
         [
@@ -378,6 +251,17 @@
         ]
       ]
     },
+    "Webhook - User Login": {
+      "main": [
+        [
+          {
+            "node": "Set - Extract Login Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "IF - Password Correct?": {
       "main": [
         [
@@ -395,15 +279,90 @@
           }
         ]
       ]
+    },
+    "Set - Extract Login Data": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Get User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PostgreSQL - Get User": {
+      "main": [
+        [
+          {
+            "node": "IF - User Activated?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1"
   },
   "staticData": null,
-  "meta": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
   "pinData": {},
-  "versionId": "295f210d-8c83-425f-a49c-22288a088096",
+  "versionId": "6d99d888-58b2-472d-901f-0f1480f47535",
   "triggerCount": 1,
+  "shared": [
+    {
+      "createdAt": "2025-10-13T21:45:52.138Z",
+      "updatedAt": "2025-10-13T21:45:52.138Z",
+      "role": "workflow:owner",
+      "workflowId": "PbCzAFUmBvmSlew0",
+      "projectId": "UAdfFUNxhlX1QBxp",
+      "project": {
+        "createdAt": "2025-10-13T19:36:14.842Z",
+        "updatedAt": "2025-10-13T19:37:55.516Z",
+        "id": "UAdfFUNxhlX1QBxp",
+        "name": "Eugen Freund <eugen.freund.de@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "projectRelations": [
+          {
+            "createdAt": "2025-10-13T19:36:14.842Z",
+            "updatedAt": "2025-10-13T19:36:14.842Z",
+            "userId": "dd071f93-0e0d-49e5-b95b-e22ca584f05b",
+            "projectId": "UAdfFUNxhlX1QBxp",
+            "user": {
+              "createdAt": "2025-10-13T19:36:12.060Z",
+              "updatedAt": "2025-10-16T10:15:04.645Z",
+              "id": "dd071f93-0e0d-49e5-b95b-e22ca584f05b",
+              "email": "eugen.freund.de@gmail.com",
+              "firstName": "Eugen",
+              "lastName": "Freund",
+              "personalizationAnswers": {
+                "version": "v4",
+                "personalization_survey_submitted_at": "2025-10-13T19:38:05.101Z",
+                "personalization_survey_n8n_version": "1.114.4",
+                "companyType": "personal",
+                "reportedSource": "youtube"
+              },
+              "settings": {
+                "userActivated": true,
+                "firstSuccessfulWorkflowId": "KWyAefYIwVjQ0EJH",
+                "userActivatedAt": 1760401454948,
+                "easyAIWorkflowOnboarded": true
+              },
+              "disabled": false,
+              "mfaEnabled": false,
+              "lastActiveAt": "2025-10-16",
+              "isPending": false
+            }
+          }
+        ]
+      }
+    }
+  ],
   "tags": []
 }

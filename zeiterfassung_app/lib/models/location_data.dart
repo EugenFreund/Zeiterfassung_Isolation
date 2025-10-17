@@ -1,21 +1,21 @@
 class LocationData {
-  final String latitude;
-  final String longitude;
+  final String lat;
+  final String lon;
 
   LocationData({
-    required this.latitude,
-    required this.longitude,
+    required this.lat,
+    required this.lon,
   });
 
   Map<String, dynamic> toJson() => {
-        'latitude': latitude,
-        'longitude': longitude,
+        'lat': lat,
+        'lon': lon,
       };
 
   factory LocationData.fromJson(Map<String, dynamic> json) {
     return LocationData(
-      latitude: json['latitude'] as String,
-      longitude: json['longitude'] as String,
+      lat: json['lat'] as String? ??  '',
+      lon: json['lon'] as String? ??  '',
     );
   }
 }

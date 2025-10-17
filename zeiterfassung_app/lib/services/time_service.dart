@@ -20,7 +20,7 @@ class TimeService {
   final StorageService _storageService;
   final GPSService _gpsService;
   final NetworkService _networkService;
-  final String Function() getMitarbeiterId;
+  final String Function() getUserId;
 
   final Queue<_ActionQueueItem> _actionQueue = Queue();
   bool _isProcessingQueue = false;
@@ -29,7 +29,7 @@ class TimeService {
     required StorageService storageService,
     required GPSService gpsService,
     required NetworkService networkService,
-    required this.getMitarbeiterId,
+    required this.getUserId,
   }) : _storageService = storageService,
        _gpsService = gpsService,
        _networkService = networkService;
@@ -81,9 +81,9 @@ class TimeService {
         id: IdGenerator.generateId(),
         timestamp: TimeUtils.getCurrentTimestamp(),
         aktion: item.action,
-        latitude: location.latitude,
-        longitude: location.longitude,
-        mitarbeiterId: getMitarbeiterId(),
+        lat: location.lat,
+        lon: location.lon,
+        userId: getUserId(),
         synced: false,
       );
 
@@ -95,9 +95,9 @@ class TimeService {
         id: IdGenerator.generateId(),
         timestamp: TimeUtils.getCurrentTimestamp(),
         aktion: item.action,
-        latitude: '0.0',
-        longitude: '0.0',
-        mitarbeiterId: getMitarbeiterId(),
+        lat: '0.0',
+        lon: '0.0',
+        userId: getUserId(),
         synced: false,
       );
       await _storageService.saveTimeEntry(entry);
@@ -111,10 +111,13 @@ class TimeService {
     Function()? onSuccess,
     Function()? onFailure,
   ) async {
+    print('🔄 [TIME_SERVICE] Versuche TimeEntry zu senden: ${entry.aktion.displayName}');
+    
     final isOnline = await _networkService.isConnected();
 
     if (!isOnline) {
       // Offline: Als pending speichern
+      print('📴 [TIME_SERVICE] Offline - speichere lokal');
       await _storageService.saveTimeEntry(entry);
       onFailure?.call();
       return;
@@ -125,9 +128,11 @@ class TimeService {
 
     if (success) {
       // Erfolgreich gesendet - nichts zu tun
+      print('✅ [TIME_SERVICE] TimeEntry erfolgreich gesendet');
       onSuccess?.call();
     } else {
-      // Fehlgeschlagen: Als pending speichern
+      // Fehlgeschlagen (Webhook-Fehler, Timeout, etc.): Als pending speichern
+      print('❌ [TIME_SERVICE] Webhook-Fehler - speichere lokal für späteren Retry');
       await _storageService.saveTimeEntry(entry);
       onFailure?.call();
     }
@@ -138,16 +143,16 @@ class TimeService {
     WorkStatus newStatus;
 
     switch (action) {
-      case ActionType.kommen:
+      case ActionType.start:
         newStatus = WorkStatus.working;
         break;
-      case ActionType.gehen:
+      case ActionType.end:
         newStatus = WorkStatus.notStarted;
         break;
       case ActionType.pauseStart:
         newStatus = WorkStatus.onBreak;
         break;
-      case ActionType.pauseEnde:
+      case ActionType.pauseEnd:
         newStatus = WorkStatus.working;
         break;
     }

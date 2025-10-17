@@ -47,8 +47,8 @@ class GPSService {
       );
 
       return LocationData(
-        latitude: position.latitude.toString(),
-        longitude: position.longitude.toString(),
+        lat: position.latitude.toString(),
+        lon: position.longitude.toString(),
       );
     } catch (e) {
       throw Exception('Fehler beim Abrufen der GPS-Koordinaten: $e');

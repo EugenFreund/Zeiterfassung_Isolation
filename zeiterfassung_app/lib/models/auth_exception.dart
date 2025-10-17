@@ -5,11 +5,13 @@ class AuthException implements Exception {
   final AuthErrorType type;
   final String message;
   final dynamic originalError;
+  final String? details;
 
   AuthException(
     this.type,
     this.message, [
     this.originalError,
+    this.details,
   ]);
 
   @override

@@ -1,0 +1,280 @@
+{
+  "name": "Auth - User Check (with Role Support)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "auth/check",
+        "httpMethod": "POST",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-user-check",
+      "name": "Webhook - User Check",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate user check request\nconst body = $json.body;\n\nif (!body || !body.mitarbeiterId) {\n  return [{\n    json: {\n      isValid: false,\n      errorMessage: 'MitarbeiterId is required'\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    isValid: true,\n    mitarbeiterId: body.mitarbeiterId.trim()\n  }\n}];"
+      },
+      "id": "validate-request",
+      "name": "Validate Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "validation-check",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-validation",
+      "name": "Check Validation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"errorMessage\": \"{{ $json.errorMessage }}\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-validation-error",
+      "name": "Respond Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  id,\n  mitarbeiter_id,\n  vorname,\n  nachname,\n  rolle,\n  is_activated,\n  password_reset_required,\n  last_login,\n  created_at\nFROM users \nWHERE mitarbeiter_id = $1",
+        "options": {
+          "queryParameters": {
+            "parameters": [
+              {
+                "parameter": "={{ $json.mitarbeiterId }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "get-user",
+      "name": "Get User from DB",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "postgres-credentials",
+          "name": "Zeiterfassung DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "user-exists",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-user-exists",
+      "name": "Check User Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"userExists\": false,\n  \"errorMessage\": \"User not found\"\n}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "respond-user-not-found",
+      "name": "Respond User Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"userExists\": true,\n  \"profile\": {\n    \"id\": \"{{ $json.id }}\",\n    \"mitarbeiterId\": \"{{ $json.mitarbeiter_id }}\",\n    \"vorname\": \"{{ $json.vorname }}\",\n    \"nachname\": \"{{ $json.nachname }}\",\n    \"rolle\": \"{{ $json.rolle }}\",\n    \"isActivated\": {{ $json.is_activated }},\n    \"passwordResetRequired\": {{ $json.password_reset_required }},\n    \"lastLogin\": \"{{ $json.last_login }}\",\n    \"createdAt\": \"{{ $json.created_at }}\"\n  }\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-success",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Auth - User Check (with Role Support)\n\n**Purpose:** Check if user exists and return profile with role information\n\n**Endpoint:** POST /auth/check\n\n**Request Body:**\n```json\n{\n  \"mitarbeiterId\": \"user-id\"\n}\n```\n\n**Process:**\n1. Validate request data\n2. Look up user in database\n3. Return user profile with role and status\n\n**Response Format (User Found):**\n```json\n{\n  \"success\": true,\n  \"userExists\": true,\n  \"profile\": {\n    \"id\": \"uuid\",\n    \"mitarbeiterId\": \"user-id\",\n    \"vorname\": \"Max\",\n    \"nachname\": \"Mustermann\",\n    \"rolle\": \"admin\",\n    \"isActivated\": true,\n    \"passwordResetRequired\": false,\n    \"lastLogin\": \"2024-01-01T10:00:00Z\",\n    \"createdAt\": \"2024-01-01T09:00:00Z\"\n  }\n}\n```\n\n**Response Format (User Not Found):**\n```json\n{\n  \"success\": false,\n  \"userExists\": false,\n  \"errorMessage\": \"User not found\"\n}\n```\n\n**Key Changes from Original:**\n- Added `rolle` field to database query\n- Included `rolle` in response profile\n- Added `isActivated` and `passwordResetRequired` flags\n- Added `createdAt` timestamp\n- Enhanced user status information\n\n**Use Cases:**\n- Check user existence before login\n- Validate user permissions\n- Get current user status\n- Admin user management\n\n**Error Responses:**\n- 400: Invalid request data\n- 404: User not found\n- 500: Server error",
+        "height": 560,
+        "width": 340
+      },
+      "id": "documentation",
+      "name": "Documentation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - User Check": {
+      "main": [
+        [
+          {
+            "node": "Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Check Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Validation": {
+      "main": [
+        [
+          {
+            "node": "Get User from DB",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User from DB": {
+      "main": [
+        [
+          {
+            "node": "Check User Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check User Exists": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond User Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "user-check-with-roles-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "id": "auth-workflows",
+      "name": "Auth Workflows"
+    }
+  ]
+}

@@ -7,9 +7,9 @@ class AppConfig {
     defaultValue: 'PLACEHOLDER_KEY_NOT_FOR_PRODUCTION',
   );
 
-  // Mitarbeiter ID
-  static const String mitarbeiterId = String.fromEnvironment(
-    'MITARBEITER_ID',
+  // User ID
+  static const String userId = String.fromEnvironment(
+    'USER_ID',
     defaultValue: 'DEMO_USER',
   );
 

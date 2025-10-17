@@ -16,20 +16,20 @@ class TimeEntriesService {
 
   /// Lädt Zeiteinträge für einen Benutzer
   /// 
-  /// Sendet mitarbeiterId und optionale Filter zur Abfrage
+  /// Sendet userId und optionale Filter zur Abfrage
   /// Gibt TimeEntryResponse zurück oder wirft AuthException bei Fehlern
   Future<TimeEntryResponse> getTimeEntries({
-    required String mitarbeiterId,
+    required String userId,
     String? startDate,
     String? endDate,
     int? limit,
   }) async {
     try {
-      // Validiere mitarbeiterId
-      if (mitarbeiterId.trim().isEmpty) {
+      // Validiere userId
+      if (userId.trim().isEmpty) {
         throw AuthException(
           AuthErrorType.invalidCredentials,
-          'Mitarbeiter-ID ist erforderlich',
+          'User-ID ist erforderlich',
         );
       }
 
@@ -44,7 +44,7 @@ class TimeEntriesService {
 
       // Erstelle Request
       final request = TimeEntriesRequest(
-        mitarbeiterId: mitarbeiterId,
+        userId: userId,
         startDate: startDate,
         endDate: endDate,
         limit: limit ?? 50,
@@ -67,19 +67,13 @@ class TimeEntriesService {
 
   /// Lädt die letzten Zeiteinträge für einen Benutzer
   /// 
-  /// Convenience-Methode für die häufigste Abfrage
-  Future<TimeEntryResponse> getRecentTimeEntries(String mitarbeiterId) async {
-    return getTimeEntries(
-      mitarbeiterId: mitarbeiterId,
-      limit: 20,
-    );
-  }
+
 
   /// Lädt Zeiteinträge für einen bestimmten Zeitraum
   /// 
   /// Convenience-Methode für Datumsbereich-Abfragen
   Future<TimeEntryResponse> getTimeEntriesForDateRange({
-    required String mitarbeiterId,
+    required String userId,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
@@ -87,7 +81,7 @@ class TimeEntriesService {
     final endDateStr = endDate.toIso8601String().split('T')[0];
 
     return getTimeEntries(
-      mitarbeiterId: mitarbeiterId,
+      userId: userId,
       startDate: startDateStr,
       endDate: endDateStr,
       limit: 100,
@@ -97,12 +91,12 @@ class TimeEntriesService {
   /// Lädt Zeiteinträge für heute
   /// 
   /// Convenience-Methode für heutige Einträge
-  Future<TimeEntryResponse> getTodayTimeEntries(String mitarbeiterId) async {
+  Future<TimeEntryResponse> getTodayTimeEntries(String userId) async {
     final today = DateTime.now();
     final todayStr = today.toIso8601String().split('T')[0];
 
     return getTimeEntries(
-      mitarbeiterId: mitarbeiterId,
+      userId: userId,
       startDate: todayStr,
       endDate: todayStr,
       limit: 20,
@@ -112,13 +106,13 @@ class TimeEntriesService {
   /// Lädt Zeiteinträge für diese Woche
   /// 
   /// Convenience-Methode für wöchentliche Übersicht
-  Future<TimeEntryResponse> getWeekTimeEntries(String mitarbeiterId) async {
+  Future<TimeEntryResponse> getWeekTimeEntries(String userId) async {
     final now = DateTime.now();
     final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
     final endOfWeek = startOfWeek.add(const Duration(days: 6));
 
     return getTimeEntriesForDateRange(
-      mitarbeiterId: mitarbeiterId,
+      userId: userId,
       startDate: startOfWeek,
       endDate: endOfWeek,
     );

@@ -1,0 +1,373 @@
+{
+  "createdAt": "2025-10-13T22:56:33.522Z",
+  "updatedAt": "2025-10-16T19:08:50.122Z",
+  "id": "E7ZlhJjA0iPvtAIH",
+  "name": "Admin - Get All Users",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "admin/get-all-users",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-get-users",
+      "name": "Webhook - Get All Users",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        304
+      ],
+      "webhookId": "043ef1a2-9757-4028-8951-24ade2218ad2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VC6MhSQBRXbQe4HP",
+          "name": "Zeiterfassung App"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "adminId",
+              "id": "adminId",
+              "type": "string",
+              "value": "={{ $json.headers['x-admin-id'] || $json.query.adminId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-extract-admin-id",
+      "name": "Set - Extract Admin ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT rolle FROM users WHERE id = $1 AND is_activated = true",
+        "options": {
+          "queryReplacement": "={{ $json.adminId }}"
+        }
+      },
+      "id": "validate-admin-role",
+      "name": "Validate Admin Role",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        688,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qAiTCVB4EJ6Q9jkX",
+          "name": "Postgres Local"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "admin-check",
+              "leftValue": "={{ $json.rolle }}",
+              "rightValue": "admin",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-admin-role",
+      "name": "Check Admin Role",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, vorname, nachname, rolle, is_activated, created_at, updated_at FROM users ORDER BY created_at DESC",
+        "options": {}
+      },
+      "id": "get-all-users",
+      "name": "Get All Users",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qAiTCVB4EJ6Q9jkX",
+          "name": "Postgres Local"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format user list for frontend consumption\nconst users = $input.all().map(item => item.json);\n\nconst formattedUsers = users.map(user => ({\n  id: user.id,\n  vorname: user.vorname,\n  nachname: user.nachname,\n  fullName: `${user.vorname} ${user.nachname}`,\n  rolle: user.rolle,\n  isActivated: user.is_activated,\n  status: user.is_activated ? 'active' : 'inactive',\n  createdAt: user.created_at,\n  updatedAt: user.updated_at\n}));\n\nreturn [{\n  json: {\n    success: true,\n    users: formattedUsers,\n    totalCount: formattedUsers.length,\n    retrievedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "format-user-list",
+      "name": "Format User List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-success",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1568,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"errorMessage\": \"Unauthorized access - Admin role required\"\n}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "respond-unauthorized",
+      "name": "Respond Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1568,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"errorMessage\": \"Server error occurred while retrieving users\"\n}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "respond-error",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1568,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Admin Get All Users Workflow\n\n**Purpose:** Retrieve all users with admin validation\n\n**Endpoint:** GET /admin/get-all-users\n\n**Authentication:** \n- Requires admin role validation\n- Admin ID can be provided via:\n  - Header: `x-admin-id`\n  - Query: `?adminId=admin-user-id`\n\n**Response Format:**\n```json\n{\n  \"success\": true,\n  \"users\": [\n    {\n      \"id\": \"user-id\",\n      \"vorname\": \"Max\",\n      \"nachname\": \"Mustermann\",\n      \"fullName\": \"Max Mustermann\",\n      \"rolle\": \"user\",\n      \"isActivated\": true,\n      \"status\": \"active\",\n      \"createdAt\": \"2024-01-01T10:00:00Z\",\n      \"updatedAt\": \"2024-01-01T10:00:00Z\"\n    }\n  ],\n  \"totalCount\": 1,\n  \"retrievedAt\": \"2024-01-01T10:00:00Z\"\n}\n```\n\n**Security Features:**\n- Admin role validation\n- Proper error handling\n- Formatted user data\n\n**Error Responses:**\n- 403: Unauthorized (non-admin user)\n- 500: Server error",
+        "height": 520,
+        "width": 340
+      },
+      "id": "documentation",
+      "name": "Documentation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Log unauthorized access attempt for security monitoring\nconst logEntry = {\n  timestamp: new Date().toISOString(),\n  event: 'unauthorized_admin_access',\n  endpoint: '/admin/get-all-users',\n  attemptedBy: $('Set - Extract Admin ID').item.json.adminId || 'unknown',\n  attemptedAction: 'view_all_users',\n  ipAddress: $('Webhook - Get All Users').item.json.headers['x-forwarded-for'] || $('Webhook - Get All Users').item.json.headers['x-real-ip'] || 'unknown',\n  userAgent: $('Webhook - Get All Users').item.json.headers['user-agent'] || 'unknown',\n  severity: 'WARNING',\n  description: 'Attempted to view all users without admin privileges'\n};\n\n// In production, this should be sent to a proper logging service\nconsole.log('SECURITY ALERT:', JSON.stringify(logEntry, null, 2));\n\nreturn [{ json: logEntry }];"
+      },
+      "id": "log-unauthorized-get-users",
+      "name": "Log Unauthorized Access",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        624
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - Get All Users": {
+      "main": [
+        [
+          {
+            "node": "Set - Extract Admin ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Extract Admin ID": {
+      "main": [
+        [
+          {
+            "node": "Validate Admin Role",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Admin Role": {
+      "main": [
+        [
+          {
+            "node": "Check Admin Role",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Admin Role": {
+      "main": [
+        [
+          {
+            "node": "Get All Users",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Unauthorized Access",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Users": {
+      "main": [
+        [
+          {
+            "node": "Format User List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format User List": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Unauthorized Access": {
+      "main": [
+        [
+          {
+            "node": "Respond Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "3f1be65e-9c62-43bb-bcf6-5f9756d14f86",
+  "triggerCount": 1,
+  "shared": [
+    {
+      "createdAt": "2025-10-13T22:56:33.522Z",
+      "updatedAt": "2025-10-13T22:56:33.522Z",
+      "role": "workflow:owner",
+      "workflowId": "E7ZlhJjA0iPvtAIH",
+      "projectId": "UAdfFUNxhlX1QBxp",
+      "project": {
+        "createdAt": "2025-10-13T19:36:14.842Z",
+        "updatedAt": "2025-10-13T19:37:55.516Z",
+        "id": "UAdfFUNxhlX1QBxp",
+        "name": "Eugen Freund <eugen.freund.de@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "projectRelations": [
+          {
+            "createdAt": "2025-10-13T19:36:14.842Z",
+            "updatedAt": "2025-10-13T19:36:14.842Z",
+            "userId": "dd071f93-0e0d-49e5-b95b-e22ca584f05b",
+            "projectId": "UAdfFUNxhlX1QBxp",
+            "user": {
+              "createdAt": "2025-10-13T19:36:12.060Z",
+              "updatedAt": "2025-10-16T10:15:04.645Z",
+              "id": "dd071f93-0e0d-49e5-b95b-e22ca584f05b",
+              "email": "eugen.freund.de@gmail.com",
+              "firstName": "Eugen",
+              "lastName": "Freund",
+              "personalizationAnswers": {
+                "version": "v4",
+                "personalization_survey_submitted_at": "2025-10-13T19:38:05.101Z",
+                "personalization_survey_n8n_version": "1.114.4",
+                "companyType": "personal",
+                "reportedSource": "youtube"
+              },
+              "settings": {
+                "userActivated": true,
+                "firstSuccessfulWorkflowId": "KWyAefYIwVjQ0EJH",
+                "userActivatedAt": 1760401454948,
+                "easyAIWorkflowOnboarded": true
+              },
+              "disabled": false,
+              "mfaEnabled": false,
+              "lastActiveAt": "2025-10-16",
+              "isPending": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tags": []
+}

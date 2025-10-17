@@ -25,7 +25,7 @@
         "-e",
         "N8N_API_URL=https://dynun8n.kozow.com",
         "-e",
-        "N8N_API_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzYWVkYTU1Mi1mNjAwLTQzZTMtOGJhOS0wZjllMGZiYzcwODIiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwiaWF0IjoxNzU5MzUzMTg4LCJleHAiOjE3NjE4ODMyMDB9.iFRjQV-b4ZNVIM3LDePjU2MRxfQG5wZPChKmd2mcTwA",
+        "N8N_API_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZDA3MWY5My0wZTBkLTQ5ZTUtYjk1Yi1lMjJjYTU4NGYwNWIiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwiaWF0IjoxNzYwMzkyMjk1LCJleHAiOjE3NjI5MDIwMDB9.2PNFirb4reNzvFWzUzPqmSuATBxVWmjYTheGLhLyBsU",
         "ghcr.io/czlonkowski/n8n-mcp:latest"
       ],
       "disabled": false,
