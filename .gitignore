@@ -1,0 +1,30 @@
+# Sicherheitsrelevante Dateien - NIEMALS committen!
+.kiro/settings/mcp.json
+.env
+.env.local
+.env.production
+*.key
+*.pem
+*.p12
+*.keystore
+key.properties
+
+# IDE und Editor Dateien
+.vscode/settings.json
+.idea/
+
+# Temporäre Dateien
+*.tmp
+*.temp
+*.log
+
+# OS spezifische Dateien
+.DS_Store
+Thumbs.db
+
+# Build Artefakte
+build/
+dist/
+*.exe
+*.dmg
+*.app

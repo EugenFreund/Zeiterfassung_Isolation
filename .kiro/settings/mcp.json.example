@@ -23,9 +23,9 @@
         "-e",
         "DISABLE_CONSOLE_OUTPUT=true",
         "-e",
-        "N8N_API_URL=https://dynun8n.kozow.com",
+        "N8N_API_URL=YOUR_N8N_INSTANCE_URL",
         "-e",
-        "N8N_API_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZDA3MWY5My0wZTBkLTQ5ZTUtYjk1Yi1lMjJjYTU4NGYwNWIiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwiaWF0IjoxNzYwMzkyMjk1LCJleHAiOjE3NjI5MDIwMDB9.2PNFirb4reNzvFWzUzPqmSuATBxVWmjYTheGLhLyBsU",
+        "N8N_API_KEY=YOUR_N8N_API_KEY",
         "ghcr.io/czlonkowski/n8n-mcp:latest"
       ],
       "disabled": false,
@@ -42,7 +42,7 @@
       "command": "npx",
       "args": [
         "mcp-remote",
-        "https://gitmcp.io/Zie619/n8n-workflows/tree/main"
+        "https://gitmcp.io/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/tree/main"
       ],
       "disabled": false,
       "autoApprove": [
