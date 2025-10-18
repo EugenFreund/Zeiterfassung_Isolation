@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zeiterfassung-api
+  namespace: zeiterfassung
+  labels:
+    app: zeiterfassung-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: zeiterfassung-api
+  template:
+    metadata:
+      labels:
+        app: zeiterfassung-api
+    spec:
+      containers:
+      - name: api
+        image: zeiterfassung-api:latest
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: zeiterfassung-config
+              key: ASPNETCORE_ENVIRONMENT
+        - name: ASPNETCORE_URLS
+          valueFrom:
+            configMapKeyRef:
+              name: zeiterfassung-config
+              key: ASPNETCORE_URLS
+        - name: JWT_ISSUER
+          valueFrom:
+            configMapKeyRef:
+              name: zeiterfassung-config
+              key: JWT_ISSUER
+        - name: JWT_AUDIENCE
+          valueFrom:
+            configMapKeyRef:
+              name: zeiterfassung-config
+              key: JWT_AUDIENCE
+        - name: ConnectionStrings__DefaultConnection
+          valueFrom:
+            secretKeyRef:
+              name: zeiterfassung-secrets
+              key: DB_CONNECTION_STRING
+        - name: JWT_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: zeiterfassung-secrets
+              key: JWT_SECRET_KEY
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: logs
+          mountPath: /app/logs
+      volumes:
+      - name: logs
+        emptyDir: {}
+      restartPolicy: Always

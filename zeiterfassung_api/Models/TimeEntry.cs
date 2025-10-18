@@ -4,14 +4,14 @@ namespace ZeiterfassungApi.Models;
 
 public class TimeEntry
 {
-    public int Id { get; set; }
+    public string Id { get; set; } = Guid.NewGuid().ToString();
     
     [Required]
     public string UserId { get; set; } = string.Empty;
     
     [Required]
     [MaxLength(20)]
-    public string EntryType { get; set; } = string.Empty; // "start", "end", "pause"
+    public string EntryType { get; set; } = string.Empty; // "start", "end", "pause_start", "pause_end"
     
     [Required]
     public DateTime TimestampEntry { get; set; }

@@ -31,6 +31,8 @@ public class User
     
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     
+    public DateTime? LastLogin { get; set; }
+    
     // Navigation Properties
     public virtual ICollection<TimeEntry> TimeEntries { get; set; } = new List<TimeEntry>();
     
