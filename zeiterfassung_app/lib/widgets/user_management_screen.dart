@@ -70,8 +70,18 @@ class _UserManagementScreenState extends State<UserManagementScreen>
             );
           }
 
-          // Lade echte Daten vom AdminService mit Admin-ID
-          final users = await _adminService.getAllUsers(currentUser.userId);
+          // Lade echte Daten vom AdminService
+          final userResponses = await _adminService.getAllUsers();
+          
+          // Konvertiere AdminUserResponse zu AdminUser
+          final users = userResponses.map((response) => AdminUser(
+            id: response.id,
+            vorname: response.vorname,
+            nachname: response.nachname,
+            rolle: response.rolle,
+            isActivated: response.isActivated,
+            lastLogin: response.lastLogin,
+          )).toList();
 
           setState(() {
             _allUsers = users;
@@ -215,7 +225,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         color: Theme.of(context).cardColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -242,7 +252,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
             children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: _selectedRoleFilter,
+                  initialValue: _selectedRoleFilter,
                   decoration: const InputDecoration(
                     labelText: 'Rolle',
                     border: OutlineInputBorder(),
@@ -268,7 +278,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: _selectedStatusFilter,
+                  initialValue: _selectedStatusFilter,
                   decoration: const InputDecoration(
                     labelText: 'Status',
                     border: OutlineInputBorder(),
@@ -550,66 +560,62 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
   /// Führt das Passwort-Reset für einen Benutzer durch
   Future<String> _performPasswordReset(AdminUser user) async {
-    return await AdminErrorHandler.safeAsyncOperation(
-          () async {
-            final authNotifier = Provider.of<AuthStateNotifier>(
-              context,
-              listen: false,
-            );
-            final currentUser = authNotifier.state.profile;
+    try {
+      final authNotifier = Provider.of<AuthStateNotifier>(
+        context,
+        listen: false,
+      );
+      final currentUser = authNotifier.state.profile;
 
-            if (currentUser == null) {
-              throw AuthException(
-                AuthErrorType.invalidCredentials,
-                'Benutzer nicht angemeldet',
-              );
-            }
+      if (currentUser == null) {
+        throw AuthException(
+          AuthErrorType.invalidCredentials,
+          'Benutzer nicht angemeldet',
+        );
+      }
 
-            // Führe Passwort-Reset durch mit Retry-Mechanismus
-            final temporaryPassword = await RetryMechanism.executeWithRetry(
-              () =>
-                  _adminService.resetUserPassword(user.id, currentUser.userId),
-              maxRetries: 2,
-            );
+      // Führe Passwort-Reset durch mit Retry-Mechanismus
+      final response = await RetryMechanism.executeWithRetry(
+        () => _adminService.resetUserPassword(user.id),
+        maxRetries: 2,
+      );
+      
+      final temporaryPassword = response.temporaryPassword ?? '';
 
-            // Zeige Erfolgsmeldung
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Row(
-                    children: [
-                      const Icon(Icons.check_circle, color: Colors.white),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Passwort für ${user.fullName} erfolgreich zurückgesetzt',
-                      ),
-                    ],
-                  ),
-                  backgroundColor: Colors.green,
-                  duration: const Duration(seconds: 3),
+      // Zeige Erfolgsmeldung
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                Text(
+                  'Passwort für ${user.fullName} erfolgreich zurückgesetzt',
                 ),
-              );
+              ],
+            ),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
 
-              // Aktualisiere Benutzerliste
-              _loadUsers();
-            }
+        // Aktualisiere Benutzerliste
+        _loadUsers();
+      }
 
-            return temporaryPassword;
-          },
-          context: context,
-          loadingMessage: 'Setze Passwort zurück...',
-          showLoadingDialog: true,
-          successMessage: 'Passwort erfolgreich zurückgesetzt',
-          onError: (error) {
-            AdminErrorHandler.showErrorDialog(
-              context,
-              error,
-              title: 'Passwort-Reset fehlgeschlagen',
-              showRetry: false,
-            );
-          },
-        ) ??
-        '';
+      return temporaryPassword;
+    } catch (error) {
+      if (mounted) {
+        AdminErrorHandler.showErrorDialog(
+          context,
+          error,
+          title: 'Passwort-Reset fehlgeschlagen',
+          showRetry: false,
+        );
+      }
+      return '';
+    }
   }
 
   /// Aktiviert/Deaktiviert einen Benutzer

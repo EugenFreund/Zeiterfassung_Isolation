@@ -6,6 +6,7 @@ import 'loading_screen.dart';
 import 'smart_login_screen.dart';
 import 'password_setup_screen.dart';
 import 'main_screen.dart';
+import 'session_expiry_handler.dart';
 
 /// AuthGate: Routing-Logik basierend auf Auth-Status
 ///
@@ -31,7 +32,9 @@ class AuthGate extends StatelessWidget {
             return const PasswordSetupScreen();
 
           case AuthStep.authenticated:
-            return const MainScreen();
+            return const SessionExpiryHandler(
+              child: MainScreen(),
+            );
         }
       },
     );

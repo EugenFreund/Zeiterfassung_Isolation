@@ -1,405 +1,318 @@
 import 'package:flutter/material.dart';
 
-/// Manager für Loading-States in Admin-Operationen
-/// 
-/// Bietet einheitliche Loading-Anzeigen und State-Management
-/// für alle Admin-Funktionen
-class LoadingStateManager extends ChangeNotifier {
+/// Mixin für Loading State Management
+/// Bietet einheitliche Loading-Zustände für Widgets
+mixin LoadingStateMixin<T extends StatefulWidget> on State<T> {
   final Map<String, bool> _loadingStates = {};
-  final Map<String, String> _loadingMessages = {};
   final Map<String, dynamic> _errors = {};
 
-  /// Prüft ob eine Operation lädt
-  bool isLoading(String operationId) {
-    return _loadingStates[operationId] ?? false;
-  }
-
-  /// Prüft ob irgendeine Operation lädt
-  bool get hasAnyLoading {
-    return _loadingStates.values.any((loading) => loading);
-  }
-
-  /// Gibt die Loading-Nachricht für eine Operation zurück
-  String? getLoadingMessage(String operationId) {
-    return _loadingMessages[operationId];
-  }
-
-  /// Gibt den Fehler für eine Operation zurück
-  dynamic getError(String operationId) {
-    return _errors[operationId];
-  }
+  /// Prüft ob eine Operation gerade lädt
+  bool isLoading(String operation) => _loadingStates[operation] ?? false;
 
   /// Prüft ob eine Operation einen Fehler hat
-  bool hasError(String operationId) {
-    return _errors.containsKey(operationId);
-  }
+  bool hasError(String operation) => _errors.containsKey(operation);
 
-  /// Startet eine Loading-Operation
-  void startLoading(String operationId, {String? message}) {
-    _loadingStates[operationId] = true;
-    if (message != null) {
-      _loadingMessages[operationId] = message;
+  /// Gibt den Fehler für eine Operation zurück
+  dynamic getError(String operation) => _errors[operation];
+
+  /// Setzt den Loading-Status für eine Operation
+  void setLoading(String operation, bool loading) {
+    if (mounted) {
+      setState(() {
+        _loadingStates[operation] = loading;
+        if (loading) {
+          _errors.remove(operation); // Fehler löschen beim Start einer neuen Operation
+        }
+      });
     }
-    _errors.remove(operationId);
-    notifyListeners();
   }
 
-  /// Beendet eine Loading-Operation erfolgreich
-  void stopLoading(String operationId) {
-    _loadingStates[operationId] = false;
-    _loadingMessages.remove(operationId);
-    _errors.remove(operationId);
-    notifyListeners();
+  /// Setzt einen Fehler für eine Operation
+  void setError(String operation, dynamic error) {
+    if (mounted) {
+      setState(() {
+        _loadingStates[operation] = false;
+        _errors[operation] = error;
+      });
+    }
   }
 
-  /// Beendet eine Loading-Operation mit Fehler
-  void stopLoadingWithError(String operationId, dynamic error) {
-    _loadingStates[operationId] = false;
-    _loadingMessages.remove(operationId);
-    _errors[operationId] = error;
-    notifyListeners();
+  /// Löscht den Fehler für eine Operation
+  void clearError(String operation) {
+    if (mounted) {
+      setState(() {
+        _errors.remove(operation);
+      });
+    }
   }
 
-  /// Löscht alle States
-  void clearAll() {
-    _loadingStates.clear();
-    _loadingMessages.clear();
-    _errors.clear();
-    notifyListeners();
-  }
-
-  /// Löscht den State für eine spezifische Operation
-  void clearOperation(String operationId) {
-    _loadingStates.remove(operationId);
-    _loadingMessages.remove(operationId);
-    _errors.remove(operationId);
-    notifyListeners();
-  }
-
-  /// Führt eine Operation mit automatischem State-Management aus
-  Future<T?> executeOperation<T>(
-    String operationId,
-    Future<T> Function() operation, {
+  /// Führt eine Operation mit automatischem Loading State Management aus
+  Future<R> executeWithLoading<R>(
+    String operation,
+    Future<R> Function() task, {
     String? loadingMessage,
-    void Function(T result)? onSuccess,
+    void Function(R result)? onSuccess,
     void Function(dynamic error)? onError,
   }) async {
     try {
-      startLoading(operationId, message: loadingMessage);
-      final result = await operation();
-      stopLoading(operationId);
+      setLoading(operation, true);
+      final result = await task();
+      
+      if (mounted) {
+        setState(() {
+          _loadingStates[operation] = false;
+        });
+      }
+      
       onSuccess?.call(result);
       return result;
     } catch (error) {
-      stopLoadingWithError(operationId, error);
+      setError(operation, error);
       onError?.call(error);
-      return null;
+      rethrow;
+    }
+  }
+
+  /// Erstellt ein Widget basierend auf dem Loading State
+  Widget buildLoadingStateWidget(
+    String operation,
+    Widget Function() builder, {
+    Widget Function(String? message)? loadingBuilder,
+    Widget Function(dynamic error)? errorBuilder,
+    VoidCallback? onRetry,
+  }) {
+    if (isLoading(operation)) {
+      return loadingBuilder?.call(null) ?? 
+             const Center(child: CircularProgressIndicator());
+    }
+    
+    if (hasError(operation)) {
+      final error = getError(operation);
+      return errorBuilder?.call(error) ?? 
+             Center(
+               child: Column(
+                 mainAxisAlignment: MainAxisAlignment.center,
+                 children: [
+                   const Icon(Icons.error, size: 48, color: Colors.red),
+                   const SizedBox(height: 16),
+                   Text(
+                     'Fehler: ${error.toString()}',
+                     textAlign: TextAlign.center,
+                   ),
+                   if (onRetry != null) ...[
+                     const SizedBox(height: 16),
+                     ElevatedButton(
+                       onPressed: onRetry,
+                       child: const Text('Wiederholen'),
+                     ),
+                   ],
+                 ],
+               ),
+             );
+    }
+    
+    return builder();
+  }
+
+  /// Löscht alle Loading States (z.B. beim dispose)
+  void clearAllLoadingStates() {
+    _loadingStates.clear();
+    _errors.clear();
+  }
+
+  @override
+  void dispose() {
+    clearAllLoadingStates();
+    super.dispose();
+  }
+}
+
+/// Globaler Loading State Manager für App-weite Loading-Zustände
+class GlobalLoadingManager extends ChangeNotifier {
+  static final GlobalLoadingManager _instance = GlobalLoadingManager._internal();
+  factory GlobalLoadingManager() => _instance;
+  GlobalLoadingManager._internal();
+
+  final Map<String, bool> _globalLoadingStates = {};
+  final Map<String, dynamic> _globalErrors = {};
+
+  /// Prüft ob eine globale Operation gerade lädt
+  bool isGlobalLoading(String operation) => _globalLoadingStates[operation] ?? false;
+
+  /// Prüft ob eine globale Operation einen Fehler hat
+  bool hasGlobalError(String operation) => _globalErrors.containsKey(operation);
+
+  /// Gibt den globalen Fehler für eine Operation zurück
+  dynamic getGlobalError(String operation) => _globalErrors[operation];
+
+  /// Setzt den globalen Loading-Status
+  void setGlobalLoading(String operation, bool loading) {
+    _globalLoadingStates[operation] = loading;
+    if (loading) {
+      _globalErrors.remove(operation);
+    }
+    notifyListeners();
+  }
+
+  /// Setzt einen globalen Fehler
+  void setGlobalError(String operation, dynamic error) {
+    _globalLoadingStates[operation] = false;
+    _globalErrors[operation] = error;
+    notifyListeners();
+  }
+
+  /// Löscht einen globalen Fehler
+  void clearGlobalError(String operation) {
+    _globalErrors.remove(operation);
+    notifyListeners();
+  }
+
+  /// Führt eine globale Operation mit Loading State aus
+  Future<R> executeGlobalOperation<R>(
+    String operation,
+    Future<R> Function() task, {
+    void Function(R result)? onSuccess,
+    void Function(dynamic error)? onError,
+  }) async {
+    try {
+      setGlobalLoading(operation, true);
+      final result = await task();
+      
+      _globalLoadingStates[operation] = false;
+      notifyListeners();
+      
+      onSuccess?.call(result);
+      return result;
+    } catch (error) {
+      setGlobalError(operation, error);
+      onError?.call(error);
+      rethrow;
     }
   }
 }
 
-/// Widget für einheitliche Loading-Anzeigen
-class LoadingStateWidget extends StatelessWidget {
-  final LoadingStateManager manager;
-  final String operationId;
-  final Widget Function() builder;
-  final Widget Function(dynamic error)? errorBuilder;
-  final Widget Function(String message)? loadingBuilder;
-  final VoidCallback? onRetry;
+/// Widget für globale Loading-Overlays
+class GlobalLoadingOverlay extends StatelessWidget {
+  final Widget child;
+  final String? operation;
+  final String? loadingMessage;
 
-  const LoadingStateWidget({
+  const GlobalLoadingOverlay({
     super.key,
-    required this.manager,
-    required this.operationId,
-    required this.builder,
-    this.errorBuilder,
-    this.loadingBuilder,
-    this.onRetry,
+    required this.child,
+    this.operation,
+    this.loadingMessage,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: manager,
-      builder: (context, child) {
-        if (manager.isLoading(operationId)) {
-          final message = manager.getLoadingMessage(operationId) ?? 'Lädt...';
-          return loadingBuilder?.call(message) ?? _buildDefaultLoading(message);
-        }
+      listenable: GlobalLoadingManager(),
+      builder: (context, _) {
+        final isLoading = operation != null 
+            ? GlobalLoadingManager().isGlobalLoading(operation!)
+            : false;
 
-        if (manager.hasError(operationId)) {
-          final error = manager.getError(operationId);
-          return errorBuilder?.call(error) ?? _buildDefaultError(error);
-        }
-
-        return builder();
+        return Stack(
+          children: [
+            child,
+            if (isLoading)
+              Container(
+                color: Colors.black.withValues(alpha: 0.5),
+                child: Center(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          if (loadingMessage != null) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              loadingMessage!,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
       },
     );
   }
+}
 
-  Widget _buildDefaultLoading(String message) {
-    return Container(
-      padding: const EdgeInsets.all(24),
+/// Utility-Klasse für Loading-Widgets
+class LoadingWidgets {
+  /// Standard Loading Indicator
+  static Widget standardLoading({String? message}) {
+    return Center(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const CircularProgressIndicator(),
-          const SizedBox(height: 16),
-          Text(
-            message,
-            style: const TextStyle(fontSize: 16),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDefaultError(dynamic error) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.red.shade200),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.error,
-            color: Colors.red.shade700,
-            size: 48,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            error.toString(),
-            style: TextStyle(
-              color: Colors.red.shade700,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (onRetry != null) ...[
+          if (message != null) ...[
             const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () {
-                manager.clearOperation(operationId);
-                onRetry!();
-              },
-              icon: const Icon(Icons.refresh),
-              label: const Text('Erneut versuchen'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade700,
-                foregroundColor: Colors.white,
-              ),
-            ),
+            Text(message),
           ],
         ],
       ),
     );
   }
-}
 
-/// Mixin für Widgets die Loading-States verwenden
-mixin LoadingStateMixin<T extends StatefulWidget> on State<T> {
-  late final LoadingStateManager _loadingManager;
-
-  LoadingStateManager get loadingManager => _loadingManager;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadingManager = LoadingStateManager();
-  }
-
-  @override
-  void dispose() {
-    _loadingManager.dispose();
-    super.dispose();
-  }
-
-  /// Führt eine Operation mit Loading-State aus
-  Future<R?> executeWithLoading<R>(
-    String operationId,
-    Future<R> Function() operation, {
-    String? loadingMessage,
-    void Function(R result)? onSuccess,
-    void Function(dynamic error)? onError,
-  }) {
-    return _loadingManager.executeOperation(
-      operationId,
-      operation,
-      loadingMessage: loadingMessage,
-      onSuccess: onSuccess,
-      onError: onError,
-    );
-  }
-
-  /// Erstellt ein Loading-State-Widget
-  Widget buildLoadingStateWidget(
-    String operationId,
-    Widget Function() builder, {
-    Widget Function(dynamic error)? errorBuilder,
-    Widget Function(String message)? loadingBuilder,
-    VoidCallback? onRetry,
-  }) {
-    return LoadingStateWidget(
-      manager: _loadingManager,
-      operationId: operationId,
-      builder: builder,
-      errorBuilder: errorBuilder,
-      loadingBuilder: loadingBuilder,
-      onRetry: onRetry,
-    );
-  }
-}
-
-/// Spezielle Loading-Widgets für verschiedene Anwendungsfälle
-class AdminLoadingWidgets {
-  /// Loading-Widget für Benutzerliste
-  static Widget userListLoading() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text(
-            'Lade Benutzer...',
-            style: TextStyle(fontSize: 16),
-          ),
-        ],
+  /// Kleine Loading Indicator für Buttons
+  static Widget buttonLoading({Color? color}) {
+    return SizedBox(
+      width: 20,
+      height: 20,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        valueColor: AlwaysStoppedAnimation<Color>(
+          color ?? Colors.white,
+        ),
       ),
     );
   }
 
-  /// Loading-Widget für Passwort-Reset
-  static Widget passwordResetLoading() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text(
-            'Setze Passwort zurück...',
-            style: TextStyle(fontSize: 16),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Loading-Widget für Benutzer-Erstellung
-  static Widget userCreationLoading() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text(
-            'Erstelle Benutzer...',
-            style: TextStyle(fontSize: 16),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Loading-Widget für Admin-Dashboard
-  static Widget dashboardLoading() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text(
-            'Lade Dashboard...',
-            style: TextStyle(fontSize: 16),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Skeleton-Loading für Benutzerliste
-  static Widget userListSkeleton() {
-    return ListView.builder(
-      itemCount: 5,
-      padding: const EdgeInsets.all(16),
-      itemBuilder: (context, index) {
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(16),
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                shape: BoxShape.circle,
+  /// Loading Indicator für Listen
+  static Widget listLoading({String? message}) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CircularProgressIndicator(),
+            if (message != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16),
               ),
-            ),
-            title: Container(
-              height: 16,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 8),
-                Container(
-                  height: 12,
-                  width: 100,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  height: 12,
-                  width: 150,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ],
-            ),
-            trailing: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        );
-      },
+            ],
+          ],
+        ),
+      ),
     );
   }
 
-  /// Shimmer-Effekt für Loading-Animationen
-  static Widget shimmerContainer({
-    required double width,
-    required double height,
+  /// Shimmer-ähnlicher Loading-Effekt
+  static Widget shimmerLoading({
+    double? width,
+    double? height,
     BorderRadius? borderRadius,
   }) {
     return Container(
       width: width,
-      height: height,
+      height: height ?? 16,
       decoration: BoxDecoration(
-        color: Colors.grey.shade300,
+        color: Colors.grey.withValues(alpha: 0.3),
         borderRadius: borderRadius ?? BorderRadius.circular(4),
       ),
     );

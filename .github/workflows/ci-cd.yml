@@ -1,0 +1,372 @@
+ -fmage prune   docker i       ages
+ed imlean up unus    # C    
+         ue
+    || trr docker rmirgs -l -n +6 | xap-" | tai-|develoE "backupgrep -ag}}" |  {{.Table-format "tg-api -fassunges zeiter  docker ima       s
+  imageast 5 Keep only l   #|
+       :  script
+       _SSH_KEY }}TAGING.S${{ secrets  key:       
+RNAME }}AGING_USE.STecretsrname: ${{ s  use}}
+      ING_HOST ts.STAGsecre${{ ost:    h       with:
+
+    @v1.0.0sh-actiony/s: applebousesages
+      ld Docker imlean up o  - name: C  steps:
+  ()
+    
+  : always
+    ifion]y-product, deploy-stagingplo[deeds: 
+    netbuntu-latesn: uruns-o  
+  leanup name: C
+   anup:eanup
+  cleCl
+  #       fi
+d
+     -.yml upse.prod-compoockerse -f dcompor-       dockeent
+     -api:currfassungterE zeiP_IMAGapi:$BACKUterfassung- tag zei   docker        
+ thenMAGE" ]; _IBACKUPz "$ ! -  if [     -1)
+   ckup | head " | grep ba}}{{.Tagtable  "api --formaterfassung-ages zeit imocker_IMAGE=$(dBACKUP
+          backupre  Resto    #    
+           .yml down
+ mpose.prodf docker-copose -ocker-com          d
+oymentplp current de # Sto       
+      sung
+      terfas/opt/zei  cd       : |
+     script     }}
+ _KEYODUCTION_SSHs.PRecret${{ s      key: }
+  E }N_USERNAMs.PRODUCTIOsecretname: ${{     user
+    N_HOST }}PRODUCTIOecrets.t: ${{ s  hos:
+           with.0
+ ction@v1.0pleboy/ssh-as: ap      usere()
+failu      if: re
+ack on Failuname: Rollb   - h
+
+ /healtAPI_URL }}CTION_ts.PRODU secre -f ${{    curlping
+    h/healt_URL }}/_APITIONUCsecrets.PRODurl -f ${{         cs
+ endpoint APIduction# Test pro
+         run: |   e Tests
+  mokn Sn Productiome: Ru- na    exit 1
+
+ th/ping ||0/healt:808ocalhosp://lurl -f htt          ceck
+alth ch  # He               
+
+   leep 60       seady
+   ces to be rfor serviWait      #     
+   d
+        od.yml up -ompose.prcker-cdoompose -f er-c     dockig
+     ction confh produces witrvi# Start se                  
+
+  od.ymlcompose.prdocker-st|' :latefassung-api}/zeiterREGISTRY }R_NEAIrets.CONTage: ${{ seci.*|imng-aperfassuge: .*zeit 's|ima-i sed     mage
+     th new i-compose wierate dock  # Upd
+                  st
+teapi:larfassung-}}/zeiteISTRY R_REGts.CONTAINE{{ secreker pull $        docn image
+  t productio latesPull       #     
+   ue
+      | tr%M%S) |Y%m%d-%Hate +%ckup-$(dsung-api:baterfasurrent zeiassung-api:ceiterfer tag z        dockn
+  owompose ddocker-c         e backup
+      # Creat       
+  ng
+      terfassud /opt/zei
+          c|pt: ri  scY }}
+      N_SSH_KEODUCTIOts.PR{{ secre key: $   }
+    AME }RNSEION_UPRODUCTts.${{ secrename:     user}
+    ON_HOST }DUCTIets.PROst: ${{ secr    ho       with:
+   .0.0
+sh-action@v1eboy/s  uses: appl
+    ion Serverroductloy to Pame: Dep n  -
+
+  eckout@v4s/ch action
+      uses:ut CodeChecko    - name: :
+   steps
+     roduction
+t: pen    environms/main'
+fs/headre == 'ref: github.ifld]
+    t-and-buier-tesest, fluttectivity-ti-conn needs: [ap
+   estubuntu-latruns-on: uction
+    y to Prod: Deplo
+    nameuction:ploy-prod
+  detionProduczu  Deployment 
+
+  #h }}/healtI_URLTAGING_APsecrets.Scurl -f ${{ 
+        h/ping/healtPI_URL }}ING_AAGs.STf ${{ secretcurl -        ints
+ endpong API Test stagi
+        #     run: |sts
+ e Teaging Smokun Stme: R - na
+
+   | exit 1th/ping |080/healost:8/localh -f http:/rl         cuth check
+  # Heal       
+          leep 30
+    sdy
+        s to be reaserviceait for  # W        
+           up -d
+ose omp  docker-c         services
+tart  # S
+              
+    mlr-compose.y }}|' dockeb.shathu gip-${{i:develog-apfassun }}/zeiterISTRY_REGTAINER.CONecretsmage: ${{ si.*|issung-aperfazeitge: .*'s|ima    sed -i       mage
+ith new ie wr-compose dockeUpdat  #      
+            .sha }}
+ {{ githubdevelop-$g-api:unterfassY }}/zeiNER_REGISTRts.CONTAIl ${{ secreer puldock
+          est images lat # Pull           
+    own
+    e dmpos   docker-coent
+       nt deploymup curre   # Back  
+       
+        assungerfcd /opt/zeit          
+  script: |   _KEY }}
+   _SSHts.STAGING{ secre     key: ${}
+   USERNAME }AGING_ecrets.STname: ${{ ser   us
+     ST }}.STAGING_HOts: ${{ secre    host    h:
+  witv1.0.0
+    h-action@/sss: appleboy    user
+   ServeStagingploy to  De
+    - name:4
+t@vouhecks/ction: acuses
+      eckout Codename: Ch
+    - 
+    steps:g
+    : staginonment  envirelop'
+  s/devheadf == 'refs/thub.re
+    if: giand-build]-test-ter, flutestnnectivity-ti-co needs: [apst
+   te-launtus-on: ubng
+    runStagiy to eploame: Dging:
+    nloy-sta
+  depgingzu Staployment t
+
+  # De-tesung-apieiterfassr rm zcke && dong-api-test zeiterfassuopr stcke     run: doalways()
+ :      if
+ ontainer API Copame: St
+    - n"400|401"
+-E grep erify | uth/v/api/v1/ast:8080localho://s http --o /dev/nullcode}" {http_"%l -w       cur
+  01" "400|4 grep -Eth/login |/v1/au0/api:808://localhost http/null -s /dev_code}" -ohttp -w "%{    curl4)
+    t 4000/401, nould return 4hole (saccessibs are dpointuth en Test a     #n: |
+   rus
+       EndpointcationhentiutAPI A name: Test 
+
+    -lth/live8080/heaalhost: http://loc -f       curldpoint
+ ness en liveTest #  
+              dy
+ea0/health/rhost:808http://localf       curl -dpoint
+  eadiness enTest r#             
+ealth
+    /h:8080hosthttp://localf l -  cur   int
+   alth endpoailed he# Test det 
+          
+     ealth/pinglhost:8080/hhttp://locaurl -f 
+        cg endpoint  # Test pin    
+  |run: 
+      ointslth Endpst API Hea name: Te
+    - done'
+ sleep 2;g; doth/pinealost:8080/h://localhttpf hl curl - -c 'untiout 60 bashime       trun: |
+      e ready
+ API to b Wait for    - name:}
+
+ .sha }github:${{ ung-apieiterfass/z_REGISTRY }}ONTAINER{{ secrets.C       $    \
+sungApp-TestCE=Zeiterfas_AUDIENe JWT -
+         gApi-Test \rfassunR=Zeite-e JWT_ISSUE
+          testing \ng-for-ters-loracast-32-cha-at-le-that-is-key-jwt-secretestY=tCRET_KE   -e JWT_SE    rd \
+   swoD=test_pas_PASSWOR       -e DBs \
+   tgreER=pos-e DB_US  \
+        fassung_db zeiterAME=_N DB     -e2 \
+     PORT=543  -e DB_    t \
+    calhosHOST=loB_e D  -        80 \
+http://+:80TCORE_URLS=-e ASPNE         pment \
+ NMENT=Develo_ENVIROCOREASPNET -e          k host \
+or  --netw    
+    \-api-test erfassungname zeit   --     -d \
+   runocker       drun: |
+       tainer
+ art API Con - name: Stt@v4
+
+   /checkoutionss: ac     usee
+ ut Codeckome: Ch  - na:
+   steps432
+
+   :5   - 5432
+             ports:es 5
+  th-retri --heal       
+  ut 5sh-timeo   --healt10s
+       interval h- --healt        eady
+  pg_isrh-cmd --healt      >-
+    ions:      opt  assword
+D: test_pASSWORTGRES_P       POS
+   postgresES_USER: TGR POS       g_db
+  sun zeiterfasGRES_DB:  POST:
+        
+        envalpine:15-e: postgres        imagstgres:
+s:
+      po service  
+   develop'
+  eads/efs/hef == 'rub.rgith' || eads/mainf == 'refs/hgithub.re]
+    if: ocker-build [ds:edneest
+    tu-lat-on: ubunt
+    runsy TesctivitPI Conne: A nameest:
+   tivity-tconnecests
+  api-nnectivity T# API Cox
+
+  mae=gha,mode=o: typcache-t      ha
+  from: type=g   cache-     bels }}
+outputs.laps.meta.stelabels: ${{     s }}
+    .outputs.tag.metaps: ${{ stegs    ta    e
+trupush:         kerfile
+: ./Docfile        text: .
+    con    th:
+     wi
+ 5-action@v/build-pusherdock  uses: mage
+    sh Docker id and pu Builme:na}
+
+    - branch}s_default_le={{i,enabue=latest,valaw   type=r  
+     branch}}-{{=sha,prefix=      type
+    nt=pref,evee=r      typch
+    vent=brantype=ref,e   
+        |tags:
+        ung-api/zeiterfass }}EGISTRYER_RTAINcrets.CON: ${{ se  images
+         with:tion@v5
+   data-acer/metaes: dock     usid: meta
+     
+  ataract metad - name: Ext}
+
+   SSWORD }_PATAINERts.CON: ${{ secrerd   passwo  AME }}
+   R_USERNets.CONTAINEcr: ${{ seame usern       STRY }}
+AINER_REGIONTets.Csecr{ registry: ${       with:
+   3
+    gin-action@vs: docker/lose    uRegistry
+  iner  Conta: Login to- name  v3
+
+  -action@-buildxup docker/setuses:x
+      ocker Build Dt upSename:  - ish
+
+   publpi-./a     path:    acts
+ api-artife:       nam  with:
+    t@v3
+ -artifac/downloadons  uses: acti   ifacts
+ ad API Artnlo name: Dow
+    -t@v4
+heckoutions/c    uses: acCode
+  ut ko- name: Chec   s:
+    step
+    
+ ds/develop'/hea == 'refsefb.rgithus/main' || = 'refs/headef =ithub.rf: gild]
+    i-and-bust-te needs: [api  est
+ : ubuntu-lat   runs-on
+ mage Builder IDock   name: build:
+  docker-age Build
+  # Docker Im
+ ild/web
+sung_app/buiterfaspath: ze   
+     tsrtifacer-web-a name: fluttth:
+             wi3
+ifact@voad-arttions/upl: acusesacts
+      r Web Artifad Flutteame: Uplo n
+
+    -ung_apperfasszeitirectory:  working-dt
+     pmenlo_ENV=deveTTER-define=FLUartapi/v1 --d.com/erfassungpi-dev.zeitRL=https://ae=API_BASE_Uart-definld web --dbuilutter un: f     ropment)
+  Web (Develld Fluttere: Bui - nampp
+
+   sung_azeiterfasrectory: ing-di    workest
+  ter t run: flutts
+     tesun Flutter me: R
+    - nag_app
+erfassunry: zeittodirecing-rke
+      wotter analyzrun: flu  alyzer
+    er anlutt Run F  - name:pp
+
+  erfassung_a: zeitoryirectg-dworkin      et
+b gtter puluun: f   r   endencies
+ Flutter dep name: Get
+
+    -}}-flutter-.os  ${{ runner       eys: |
+  e-ktor
+        res) }}spec.yaml'ng_app/pubterfassuFiles('zei-${{ hash}-flutterunner.os }{{ r: $       keytool
+ _app/.dart_erfassung zeit       ache
+   ~/.pub-c  : |
+       path      
+        with:3
+ache@v/ces: actionsus     s
+ ackager pCache Flutte: name  - e'
+
+  nnel: 'stabl     cha   N }}
+VERSIOLUTTER_ env.Fversion: ${{tter-     fluth:
+    wi2
+     ction@vutter-a/flbosito  uses: sulutter
+     Setup F   - name:t@v4
+
+ heckouactions/c   uses: t Code
+   ame: Checkou - n:
+   ps  stest
+    
+   ubuntu-late   runs-on:uild
+ Test & B- Flutter App    name: -build:
+ andtter-test-ild
+  fluBusts und App Te# Flutter ish
+
+   ./api-publth:
+        pasfacttime: api-ar     na with:
+   3
+     tifact@v/upload-arions uses: actcts
+     ArtifaI pload APe: U  - nam
+
+  api-publish-output ./ease -guration Relonfino-build --c--gApi.csproj fassun_api/Zeiterungterfassblish zei: dotnet pu
+      run APIlishname: Pub  - "
+
+  st-TegAppuneiterfassDIENCE: "Z  JWT_AU  
+    st"-TepigAZeiterfassunSSUER: "_IWT     Jng"
+   r-testig-foracters-loneast-32-chaat-is-at-ly-tht-ket-jwt-secreesKEY: "tRET_ JWT_SEC       "
+assword=test_pres;Passwordname=postgest_db;Userfassung_tase=zeitert=5432;Databcalhost;Por "Host=lonnection:__DefaultCoringsnectionSton  C      nv:
+     eormal
+ y n-verbosit Release -tionconfigura---no-build ts.csproj -ngApi.TesfassuTests/ZeitergApi.eiterfassun test Znetdot   run:  Tests
+   PI Ae: Run    - namRelease
+
+n configuratio---restore sproj --noungApi.cZeiterfassi/ssung_apld zeiterfa dotnet buirun:
+      : Build API  - name  
+
+Api.csprojassungZeiterffassung_api/store zeiteret re  run: dotn
+    ependenciesestore d - name: R
+
+   get-}-nurunner.os }    ${{ s: |
+      store-key  re   ') }}
+   oj('**/*.csprileset-${{ hashFugnner.os }}-n key: ${{ ru       t/packages
+ugeth: ~/.n       pa with:
+ 3
+     ions/cache@v act  uses:ges
+     .NET packa name: Cache    -ION }}
+
+T_VERSTNE env.DO: ${{on-versi dotnet           with:
+
+  otnet@v4/setup-des: actions  us   ET
+ up .Nete: S- namt@v4
+
+    eckou/chctionses: aus      
+Codeout eckCh  - name:   steps:
+  
+
+  432    - 5432:5:
+           ports5
+   ies th-retr    --heal      out 5s
+ealth-time      --hs
+     10rval-inte--health
+           pg_isready--health-cmd      >-
+        options:
+     wordpassst_SSWORD: teS_PAGREST   PO   tgres
+     posTGRES_USER:      POSt_db
+    ng_teseiterfassuES_DB: zGR     POST     env:
+    
+    s:15-alpinestgrege: po
+        imatgres:
+      poservices:    
+    sest
+ ubuntu-lat    runs-on:& Build
+ - Test ET APIASP.N   name: ild:
+ and-bui-test- Build
+  apests undSP.NET API T # A
+ obs: '18'
+
+jSION:DE_VER0'
+  NOION: '3.19.ER_VERSUTT8.0.x'
+  FL 'ERSION:OTNET_V:
+  Dn ]
+
+envs: [ maibranchequest:
+    
+  pull_rep ] develo [ main,nches:sh:
+    bra
+on:
+  puung
+r Zeiterfasspeline füCI/CD Piname: 

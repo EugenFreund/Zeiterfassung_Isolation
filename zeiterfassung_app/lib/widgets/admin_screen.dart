@@ -4,7 +4,9 @@ import '../providers/auth_state_notifier.dart';
 import '../services/role_service.dart';
 import '../services/admin_service.dart';
 import '../models/create_user_request.dart';
+import '../models/create_user_request_new.dart';
 import '../models/create_user_response.dart';
+import '../models/create_user_response_new.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 import '../utils/error_handler.dart';
@@ -344,81 +346,106 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return CreateUserDialog(onCreateUser: _performUserCreation);
+        return CreateUserDialog(onCreateUser: _performUserCreationWrapper);
       },
     );
   }
 
-  /// Führt die Benutzer-Erstellung durch
-  Future<CreateUserResponse> _performUserCreation(
-    CreateUserRequest request,
+  /// Wrapper-Funktion für die Kompatibilität mit dem Dialog
+  Future<CreateUserResponse> _performUserCreationWrapper(
+    CreateUserRequest oldRequest,
   ) async {
-    return await AdminErrorHandler.safeAsyncOperation(
-          () async {
-            final authNotifier = Provider.of<AuthStateNotifier>(
-              context,
-              listen: false,
-            );
-            final currentUser = authNotifier.state.profile;
+    // Konvertiere alten Request zu neuem Request
+    final newRequest = CreateUserRequestNew(
+      vorname: oldRequest.vorname,
+      nachname: oldRequest.nachname,
+      email: '${oldRequest.vorname.toLowerCase()}.${oldRequest.nachname.toLowerCase()}@example.com', // Temporäre Email
+      rolle: oldRequest.rolle,
+    );
 
-            if (currentUser == null) {
-              throw AuthException(
-                AuthErrorType.invalidCredentials,
-                'Benutzer nicht angemeldet',
-              );
-            }
+    try {
+      final newResponse = await _performUserCreation(newRequest);
+      
+      // Konvertiere neue Response zu alter Response
+      return CreateUserResponse(
+        success: newResponse.success,
+        userId: newResponse.userId,
+        temporaryPassword: newResponse.temporaryPassword,
+        errorMessage: newResponse.errorMessage,
+      );
+    } catch (e) {
+      return CreateUserResponse(
+        success: false,
+        errorMessage: e.toString(),
+      );
+    }
+  }
 
-            // Aktualisiere Request mit aktueller Admin-ID
-            final updatedRequest = request.copyWith(
-              adminId: currentUser.userId,
-            );
+  /// Führt die Benutzer-Erstellung durch
+  Future<CreateUserResponseNew> _performUserCreation(
+    CreateUserRequestNew request,
+  ) async {
+    try {
+      final authNotifier = Provider.of<AuthStateNotifier>(
+        context,
+        listen: false,
+      );
+      final currentUser = authNotifier.state.profile;
 
-            // Führe Benutzer-Erstellung durch mit Retry-Mechanismus
-            final response = await RetryMechanism.executeWithRetry(
-              () => _adminService.createUser(updatedRequest),
-              maxRetries: 2,
-            );
-
-            if (mounted && response.success) {
-              // Zeige Erfolgsmeldung
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Row(
-                    children: [
-                      const Icon(Icons.check_circle, color: Colors.white),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Benutzer ${request.vorname} ${request.nachname} erfolgreich angelegt',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  backgroundColor: Colors.green,
-                  duration: const Duration(seconds: 3),
-                ),
-              );
-            }
-
-            return response;
-          },
-          context: context,
-          loadingMessage: 'Erstelle Benutzer...',
-          showLoadingDialog: true,
-          successMessage: 'Benutzer erfolgreich erstellt',
-          onError: (error) {
-            AdminErrorHandler.showErrorDialog(
-              context,
-              error,
-              title: 'Benutzer-Erstellung fehlgeschlagen',
-              showRetry: false,
-            );
-          },
-        ) ??
-        CreateUserResponse.error(
-          'Unbekannter Fehler bei der Benutzer-Erstellung',
+      if (currentUser == null) {
+        throw AuthException(
+          AuthErrorType.invalidCredentials,
+          'Benutzer nicht angemeldet',
         );
+      }
+
+      // Führe Benutzer-Erstellung durch mit Retry-Mechanismus
+      final response = await RetryMechanism.executeWithRetry(
+        () => _adminService.createUser(
+          firstName: request.vorname,
+          lastName: request.nachname,
+          email: request.email,
+          role: request.rolle,
+        ),
+        maxRetries: 2,
+      );
+
+      if (mounted && response.success) {
+        // Zeige Erfolgsmeldung
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Benutzer ${request.vorname} ${request.nachname} erfolgreich angelegt',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+
+      return response;
+    } catch (error) {
+      if (mounted) {
+        AdminErrorHandler.showErrorDialog(
+          context,
+          error,
+          title: 'Benutzer-Erstellung fehlgeschlagen',
+          showRetry: false,
+        );
+      }
+      return CreateUserResponseNew.error(
+        errorMessage: 'Fehler bei der Benutzer-Erstellung: $error',
+      );
+    }
   }
 
 

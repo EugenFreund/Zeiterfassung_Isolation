@@ -5,9 +5,15 @@ import '../models/action_type.dart';
 import '../providers/app_state_notifier.dart';
 import '../providers/auth_state_notifier.dart';
 import '../services/role_service.dart';
+import '../utils/error_handler.dart';
+import '../utils/error_message_mapper.dart';
 import 'action_button.dart';
 import 'time_overview_screen.dart';
 import 'admin_screen.dart';
+import 'error_display_widget.dart';
+import 'session_expiry_handler.dart';
+import 'debug_screen.dart';
+import '../config/environment_config.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -16,7 +22,7 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
+class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, SessionExpiryMixin {
   TabController? _tabController;
   late final RoleService _roleService;
   bool _isAdmin = false;
@@ -34,6 +40,18 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     if (!_isInitialized) {
       _roleService = Provider.of<RoleService>(context, listen: false);
       _checkUserRoleAndInitializeTabs();
+      
+      // Starte Session-Überwachung für zusätzliche Sicherheit
+      setupSessionExpiryHandling(
+        onWarning: () {
+          // Optional: Zusätzliche Warnung für MainScreen
+        },
+        onExpired: () {
+          // Session abgelaufen - Benutzer zur Anmeldung weiterleiten
+          context.read<AuthStateNotifier>().logout();
+        },
+      );
+      
       _isInitialized = true;
     }
   }
@@ -47,7 +65,11 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     // TabController nur neu erstellen wenn sich die Admin-Berechtigung geändert hat
     if (_tabController == null || wasAdmin != _isAdmin) {
       _tabController?.dispose();
-      final tabCount = _isAdmin ? 3 : 2;
+      var tabCount = _isAdmin ? 3 : 2;
+      // Debug-Tab in Development-Umgebung hinzufügen
+      if (EnvironmentConfig.current.isDevelopment) {
+        tabCount++;
+      }
       _tabController = TabController(length: tabCount, vsync: this);
     }
   }
@@ -82,6 +104,14 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
       ),
     ]);
     
+    // Debug-Tab in Development-Umgebung
+    if (EnvironmentConfig.current.isDevelopment) {
+      tabs.add(const Tab(
+        icon: Icon(Icons.bug_report),
+        text: 'Debug',
+      ));
+    }
+    
     return tabs;
   }
 
@@ -99,6 +129,11 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
       _buildTimeTrackingTab(),
       const TimeOverviewScreen(),
     ]);
+    
+    // Debug-Screen in Development-Umgebung
+    if (EnvironmentConfig.current.isDevelopment) {
+      views.add(const DebugScreen());
+    }
     
     return views;
   }
@@ -180,28 +215,14 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Zeige Fehler falls vorhanden
+              // Zeige Fehler mit verbesserter Darstellung
               if (state.error != null) ...[
-                Container(
-                  margin: const EdgeInsets.all(16),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red[100],
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.error, color: Colors.red),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          state.error!,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      ),
-                    ],
-                  ),
+                ErrorDisplayWidget(
+                  error: state.error!,
+                  displayType: ErrorDisplayType.banner,
+                  onRetry: () => notifier.clearError(),
+                  onDismiss: () => notifier.clearError(),
+                  showDismissButton: true,
                 ),
                 const SizedBox(height: 16),
               ],
@@ -239,6 +260,28 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
     );
   }
 
+  /// Behandelt Aktionen mit verbesserter Fehlerbehandlung
+  Future<void> _handleActionWithErrorHandling(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (error) {
+      if (!mounted) return;
+      
+      // Prüfe ob es sich um einen 401-Fehler handelt
+      if (ErrorMessageMapper.requiresLogout(error)) {
+        AdminErrorHandler.handle401Response(context);
+        // Zusätzlich: Logout durchführen
+        context.read<AuthStateNotifier>().logout();
+      } else {
+        // Zeige anderen Fehler als SnackBar
+        context.showErrorSnackBar(error);
+      }
+    }
+  }
+
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -274,7 +317,10 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
         return ActionButton(
           title: ActionType.start.displayName,
           size: ButtonSize.large,
-          onPressed: () => notifier.recordAction(ActionType.start),
+          onPressed: () => _handleActionWithErrorHandling(
+            context, 
+            () => notifier.recordAction(ActionType.start),
+          ),
         );
 
       case WorkStatus.working:
@@ -283,13 +329,19 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
             ActionButton(
               title: ActionType.end.displayName,
               size: ButtonSize.medium,
-              onPressed: () => notifier.recordAction(ActionType.end),
+              onPressed: () => _handleActionWithErrorHandling(
+                context,
+                () => notifier.recordAction(ActionType.end),
+              ),
             ),
             const SizedBox(height: 16),
             ActionButton(
               title: ActionType.pauseStart.displayName,
               size: ButtonSize.medium,
-              onPressed: () => notifier.recordAction(ActionType.pauseStart),
+              onPressed: () => _handleActionWithErrorHandling(
+                context,
+                () => notifier.recordAction(ActionType.pauseStart),
+              ),
             ),
           ],
         );
@@ -300,13 +352,19 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
             ActionButton(
               title: ActionType.end.displayName,
               size: ButtonSize.medium,
-              onPressed: () => notifier.recordAction(ActionType.end),
+              onPressed: () => _handleActionWithErrorHandling(
+                context,
+                () => notifier.recordAction(ActionType.end),
+              ),
             ),
             const SizedBox(height: 16),
             ActionButton(
               title: ActionType.pauseEnd.displayName,
               size: ButtonSize.medium,
-              onPressed: () => notifier.recordAction(ActionType.pauseEnd),
+              onPressed: () => _handleActionWithErrorHandling(
+                context,
+                () => notifier.recordAction(ActionType.pauseEnd),
+              ),
             ),
           ],
         );

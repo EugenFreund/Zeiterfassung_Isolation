@@ -1,0 +1,147 @@
+# Environment Configuration für CI/CD Pipeline
+# Diese Datei definiert umgebungsspezifische Konfigurationen für die Zeiterfassung API
+
+name: Environment Configuration
+
+# Diese Workflow-Datei wird von anderen Workflows referenziert
+# und stellt umgebungsspezifische Konfigurationen bereit
+
+env:
+  # .NET Version
+  DOTNET_VERSION: '8.0.x'
+  
+  # Flutter Version  
+  FLUTTER_VERSION: '3.19.0'
+  
+  # Node.js Version (für Build-Tools)
+  NODE_VERSION: '18'
+
+# Development Environment
+development:
+  api_base_url: "https://dev-api.zeiterfassung.com/api/v1"
+  flutter_env: "development"
+  enable_logging: true
+  log_level: "debug"
+  enable_network_logging: true
+  enable_error_reporting: false
+  connect_timeout_seconds: 30
+  max_retries: 3
+  enable_ssl_pinning: false
+  allow_self_signed_certs: true
+  
+  # Database Configuration (Development)
+  db_host: "dev-postgres.zeiterfassung.com"
+  db_port: 5432
+  db_name: "zeiterfassung_dev"
+  
+  # JWT Configuration (Development)
+  jwt_issuer: "ZeiterfassungApi-Dev"
+  jwt_audience: "ZeiterfassungApp-Dev"
+  
+  # CORS Configuration (Development)
+  cors_allowed_origins: "http://localhost:3000,http://localhost:8080,https://dev.zeiterfassung.com"
+
+# Staging Environment  
+staging:
+  api_base_url: "https://staging-api.zeiterfassung.com/api/v1"
+  flutter_env: "staging"
+  enable_logging: true
+  log_level: "info"
+  enable_network_logging: true
+  enable_error_reporting: true
+  connect_timeout_seconds: 20
+  max_retries: 2
+  enable_ssl_pinning: true
+  allow_self_signed_certs: false
+  
+  # Database Configuration (Staging)
+  db_host: "staging-postgres.zeiterfassung.com"
+  db_port: 5432
+  db_name: "zeiterfassung_staging"
+  
+  # JWT Configuration (Staging)
+  jwt_issuer: "ZeiterfassungApi-Staging"
+  jwt_audience: "ZeiterfassungApp-Staging"
+  
+  # CORS Configuration (Staging)
+  cors_allowed_origins: "https://staging.zeiterfassung.com"
+
+# Production Environment
+production:
+  api_base_url: "https://api.zeiterfassung.com/api/v1"
+  flutter_env: "production"
+  enable_logging: false
+  log_level: "error"
+  enable_network_logging: false
+  enable_error_reporting: true
+  connect_timeout_seconds: 15
+  max_retries: 2
+  enable_ssl_pinning: true
+  allow_self_signed_certs: false
+  
+  # Database Configuration (Production)
+  db_host: "prod-postgres.zeiterfassung.com"
+  db_port: 5432
+  db_name: "zeiterfassung_prod"
+  
+  # JWT Configuration (Production)
+  jwt_issuer: "ZeiterfassungApi"
+  jwt_audience: "ZeiterfassungApp"
+  
+  # CORS Configuration (Production)
+  cors_allowed_origins: "https://zeiterfassung.com,https://www.zeiterfassung.com"
+
+# Health Check Configuration
+health_checks:
+  ping_endpoint: "/health/ping"
+  detailed_endpoint: "/health"
+  readiness_endpoint: "/health/ready"
+  liveness_endpoint: "/health/live"
+  timeout_seconds: 10
+  retry_attempts: 3
+  retry_delay_seconds: 5
+
+# Build Configuration
+build:
+  # Docker Configuration
+  docker_registry: "ghcr.io"
+  docker_image_name: "zeiterfassung/zeiterfassung-api"
+  
+  # Flutter Build Configuration
+  flutter_build_mode: "release"
+  flutter_target_platform: "web"
+  flutter_output_dir: "build/web"
+  
+  # .NET Build Configuration
+  dotnet_configuration: "Release"
+  dotnet_framework: "net8.0"
+  dotnet_output_dir: "publish"
+
+# Test Configuration
+testing:
+  # API Test Configuration
+  api_test_timeout: 300  # 5 minutes
+  api_test_retries: 2
+  
+  # Flutter Test Configuration
+  flutter_test_timeout: 600  # 10 minutes
+  flutter_test_coverage: true
+  
+  # Integration Test Configuration
+  integration_test_timeout: 900  # 15 minutes
+  integration_test_parallel: false
+
+# Deployment Configuration
+deployment:
+  # Rollback Configuration
+  enable_rollback: true
+  rollback_timeout: 300  # 5 minutes
+  
+  # Health Check Configuration
+  post_deploy_health_check: true
+  health_check_timeout: 120  # 2 minutes
+  health_check_interval: 10  # 10 seconds
+  
+  # Backup Configuration
+  create_backup: true
+  backup_retention_days: 30

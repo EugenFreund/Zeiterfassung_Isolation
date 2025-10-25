@@ -1,8 +1,5 @@
 import 'package:flutter/foundation.dart';
 import '../models/auth_state.dart';
-import '../models/auth_request.dart';
-import '../models/login_request.dart';
-import '../models/password_setup_request.dart';
 import '../models/user_profile.dart';
 import '../models/auth_exception.dart';
 import '../services/auth_service.dart';
@@ -10,7 +7,7 @@ import '../services/profile_service.dart';
 import '../utils/error_message_mapper.dart';
 
 /// Provider für Authentifizierungs-Zustand
-/// 
+///
 /// Verwaltet den Auth-Flow und benachrichtigt Listener über Änderungen
 class AuthStateNotifier extends ChangeNotifier {
   final AuthService _authService;
@@ -22,11 +19,11 @@ class AuthStateNotifier extends ChangeNotifier {
   AuthStateNotifier({
     required AuthService authService,
     required ProfileService profileService,
-  })  : _authService = authService,
-        _profileService = profileService;
+  }) : _authService = authService,
+       _profileService = profileService;
 
   /// Initialisiert den Auth-State
-  /// 
+  ///
   /// Prüft ob ein lokales Profil existiert und setzt den entsprechenden Step
   Future<void> initialize() async {
     try {
@@ -80,7 +77,7 @@ class AuthStateNotifier extends ChangeNotifier {
   }
 
   /// Login für bereits aktivierte Benutzer
-  /// 
+  ///
   /// Bei Erfolg wird zur Hauptansicht navigiert
   Future<void> loginUser(
     String firstName,
@@ -95,27 +92,24 @@ class AuthStateNotifier extends ChangeNotifier {
       );
       notifyListeners();
 
-      // Erstelle Request
-      final request = LoginRequest(
-        firstName: firstName,
-        lastName: lastName,
-        password: password,
+      // Login über Web API
+      final response = await _authService.loginUser(
+        firstName,
+        lastName,
+        password,
       );
-
-      // Login über Backend
-      final response = await _authService.loginUser(request);
 
       // Erstelle lokales Profil
       final profile = UserProfile(
-        userId: response.userId!,
-        firstName: response.firstName!,
-        lastName: response.lastName!,
-        email: response.email,
-        rolle: response.rolle ?? 'user', // Rolle aus Backend-Response
+        userId: response.userId,
+        firstName: firstName,
+        lastName: lastName,
+        email: null, // Email wird nicht von der Login-Response bereitgestellt
+        rolle: response.rolle,
         createdAt: DateTime.now(),
       );
 
-      await _authService.createLocalProfile(profile);
+      await _profileService.updateProfile(profile);
 
       // Update State
       _state = _state.copyWith(
@@ -129,7 +123,7 @@ class AuthStateNotifier extends ChangeNotifier {
       _state = _state.copyWith(
         isLoading: false,
         currentStep: AuthStep.welcome,
-        error: ErrorMessageMapper.getUserMessage(e),
+        error: ErrorMessageMapper.getGenericErrorMessage(e),
       );
       notifyListeners();
     } catch (e) {
@@ -142,8 +136,8 @@ class AuthStateNotifier extends ChangeNotifier {
     }
   }
 
-  /// Verifiziert einen Benutzer über das Backend (Initial-Setup)
-  /// 
+  /// Verifiziert einen Benutzer über die Web API (Initial-Setup)
+  ///
   /// Bei Erfolg wird zum Passwort-Setup navigiert
   Future<void> verifyUser(
     String firstName,
@@ -158,22 +152,20 @@ class AuthStateNotifier extends ChangeNotifier {
       );
       notifyListeners();
 
-      // Erstelle Request
-      final request = AuthRequest(
-        firstName: firstName,
-        lastName: lastName,
-        initialPassword: initialPassword,
+      // Verifiziere über Web API
+      final response = await _authService.verifyUser(
+        firstName,
+        lastName,
+        initialPassword,
       );
-
-      // Verifiziere über Backend
-      final response = await _authService.verifyUser(request);
 
       // Speichere pending Daten für Passwort-Setup
       _state = _state.copyWith(
         isLoading: false,
         currentStep: AuthStep.passwordSetup,
         pendingUserId: response.userId,
-        pendingEmail: response.email,
+        pendingEmail:
+            null, // Email wird nicht von der Verify-Response bereitgestellt
         pendingFirstName: firstName,
         pendingLastName: lastName,
       );
@@ -182,7 +174,7 @@ class AuthStateNotifier extends ChangeNotifier {
       _state = _state.copyWith(
         isLoading: false,
         currentStep: AuthStep.welcome,
-        error: ErrorMessageMapper.getUserMessage(e),
+        error: ErrorMessageMapper.getGenericErrorMessage(e),
       );
       notifyListeners();
     } catch (e) {
@@ -196,7 +188,7 @@ class AuthStateNotifier extends ChangeNotifier {
   }
 
   /// Setzt ein neues Passwort und erstellt das lokale Profil
-  /// 
+  ///
   /// Bei Erfolg wird zur Hauptansicht navigiert
   Future<void> setupPassword(String password) async {
     try {
@@ -207,20 +199,11 @@ class AuthStateNotifier extends ChangeNotifier {
         throw Exception('Keine Benutzerdaten vorhanden');
       }
 
-      _state = _state.copyWith(
-        isLoading: true,
-        clearError: true,
-      );
+      _state = _state.copyWith(isLoading: true, clearError: true);
       notifyListeners();
 
-      // Erstelle Request
-      final request = PasswordSetupRequest(
-        userId: _state.pendingUserId!,
-        newPassword: password,
-      );
-
-      // Setze Passwort im Backend
-      await _authService.setPassword(request);
+      // Setze Passwort über Web API
+      await _authService.setPassword(_state.pendingUserId!, password, password);
 
       // Erstelle lokales Profil
       final profile = UserProfile(
@@ -228,11 +211,11 @@ class AuthStateNotifier extends ChangeNotifier {
         firstName: _state.pendingFirstName!,
         lastName: _state.pendingLastName!,
         email: _state.pendingEmail,
-        rolle: 'user', // Standardrolle für neue Benutzer
+        rolle: 'user',
         createdAt: DateTime.now(),
       );
 
-      await _authService.createLocalProfile(profile);
+      await _profileService.updateProfile(profile);
 
       // Update State
       _state = _state.copyWith(
@@ -246,7 +229,7 @@ class AuthStateNotifier extends ChangeNotifier {
     } on AuthException catch (e) {
       _state = _state.copyWith(
         isLoading: false,
-        error: ErrorMessageMapper.getUserMessage(e),
+        error: ErrorMessageMapper.getGenericErrorMessage(e),
       );
       notifyListeners();
     } catch (e) {
@@ -261,10 +244,7 @@ class AuthStateNotifier extends ChangeNotifier {
   /// Logout: Löscht das lokale Profil und kehrt zum Welcome Screen zurück
   Future<void> logout() async {
     try {
-      _state = _state.copyWith(
-        isLoading: true,
-        clearError: true,
-      );
+      _state = _state.copyWith(isLoading: true, clearError: true);
       notifyListeners();
 
       await _authService.logout();
@@ -275,10 +255,7 @@ class AuthStateNotifier extends ChangeNotifier {
       );
       notifyListeners();
     } catch (e) {
-      _state = _state.copyWith(
-        isLoading: false,
-        error: 'Fehler beim Logout',
-      );
+      _state = _state.copyWith(isLoading: false, error: 'Fehler beim Logout');
       notifyListeners();
     }
   }
