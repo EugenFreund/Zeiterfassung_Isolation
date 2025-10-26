@@ -14,7 +14,6 @@ namespace ZeiterfassungApi.Controllers;
 [ApiController]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Asp.Versioning.ApiVersion("1.0")]
-[Asp.Versioning.ApiVersion("2.0")]
 [Authorize(Roles = "admin")]
 public class AdminController : ControllerBase
 {
@@ -430,7 +429,7 @@ public class AdminController : ControllerBase
                     {
                         Type = "time_entry",
                         UserId = entry.UserId,
-                        UserName = $"{user.Vorname} {user.Nachname}",
+                        UserName = $"{user.FirstName} {user.LastName}",
                         Description = $"Zeiterfassung: {entry.EntryType}",
                         Timestamp = entry.CreatedAt
                     });
@@ -500,7 +499,7 @@ public class AdminController : ControllerBase
             return Ok(new ApiResponse<TimeEntryStatistics>
             {
                 Success = true,
-                Message = $"Zeiterfassungsstatistiken für {user.Vorname} {user.Nachname} erfolgreich abgerufen",
+                Message = $"Zeiterfassungsstatistiken für {user.FirstName} {user.LastName} erfolgreich abgerufen",
                 Data = statistics
             });
         }

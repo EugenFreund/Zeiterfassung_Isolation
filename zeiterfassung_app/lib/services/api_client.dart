@@ -157,7 +157,7 @@ class ApiClient implements Disposable {
       ApiEndpoints.setPassword,
     ];
     
-    return !publicEndpoints.any((endpoint) => path.contains(endpoint));
+    return !publicEndpoints.any((endpoint) => path.endsWith(endpoint));
   }
 
   /// Behandelt eingehende Responses

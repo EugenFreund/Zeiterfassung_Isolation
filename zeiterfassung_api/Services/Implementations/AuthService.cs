@@ -45,16 +45,14 @@ public class AuthService : IAuthService
         {
             _logger.LogInformation("Benutzerverifikation gestartet für {FirstName} {LastName}", firstName, lastName);
 
-            // Input-Validierung
             if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(initialPassword))
             {
                 _logger.LogWarning("Ungültige Eingabedaten bei Benutzerverifikation");
                 return AuthResult.Failure("Vor- und Nachname sowie Passwort sind erforderlich");
             }
 
-            // Benutzer in Datenbank suchen
             var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Vorname == firstName && u.Nachname == lastName);
+                .FirstOrDefaultAsync(u => u.FirstName == firstName && u.LastName == lastName);
 
             if (user == null)
             {
@@ -62,38 +60,34 @@ public class AuthService : IAuthService
                 return AuthResult.Failure("Benutzer nicht gefunden");
             }
 
-            // Prüfen ob Benutzer bereits aktiviert ist
             if (user.IsActivated && !user.PasswordResetRequired)
             {
                 _logger.LogWarning("Benutzer {UserId} ist bereits aktiviert", user.Id);
                 return AuthResult.Failure("Benutzer ist bereits aktiviert. Verwenden Sie die Login-Funktion");
             }
 
-            // Passwort verifizieren
             if (!PasswordSecurityService.VerifyPassword(initialPassword, user.PasswordHash))
             {
                 _logger.LogWarning("Ungültiges initiales Passwort für Benutzer {UserId}", user.Id);
                 
-                // Audit-Log für fehlgeschlagene Verifikation
                 await _auditService.LogAuthenticationEventAsync(
                     AuditOperations.UserVerification, 
                     user.Id, 
-                    $"{user.Vorname} {user.Nachname}", 
+                    $"{user.FirstName} {user.LastName}", 
                     false, 
                     failureReason: "Invalid password");
                 
                 return AuthResult.Failure("Ungültiges Passwort");
             }
 
-            // Audit-Log für erfolgreiche Verifikation
             await _auditService.LogAuthenticationEventAsync(
                 AuditOperations.UserVerification, 
                 user.Id, 
-                $"{user.Vorname} {user.Nachname}", 
+                $"{user.FirstName} {user.LastName}", 
                 true);
 
             _logger.LogInformation("Benutzerverifikation erfolgreich für {UserId}", user.Id);
-            return AuthResult.Success(string.Empty, user, DateTime.UtcNow); // Kein Token bei Verifikation
+            return AuthResult.Success(string.Empty, user, DateTime.UtcNow);
         }
         catch (Exception ex)
         {
@@ -111,16 +105,14 @@ public class AuthService : IAuthService
         {
             _logger.LogInformation("Login-Versuch für {FirstName} {LastName}", firstName, lastName);
 
-            // Input-Validierung
             if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(password))
             {
                 _logger.LogWarning("Ungültige Eingabedaten bei Login");
                 return AuthResult.Failure("Vor- und Nachname sowie Passwort sind erforderlich");
             }
 
-            // Benutzer in Datenbank suchen
             var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Vorname == firstName && u.Nachname == lastName);
+                .FirstOrDefaultAsync(u => u.FirstName == firstName && u.LastName == lastName);
 
             if (user == null)
             {
@@ -128,49 +120,42 @@ public class AuthService : IAuthService
                 return AuthResult.Failure("Ungültige Anmeldedaten");
             }
 
-            // Prüfen ob Benutzer aktiviert ist
             if (!user.IsActivated)
             {
                 _logger.LogWarning("Login-Versuch für nicht aktivierten Benutzer {UserId}", user.Id);
                 return AuthResult.Failure("Benutzer ist nicht aktiviert. Bitte verwenden Sie zunächst die Verifikation");
             }
 
-            // Passwort verifizieren
             if (!PasswordSecurityService.VerifyPassword(password, user.PasswordHash))
             {
                 _logger.LogWarning("Ungültiges Passwort bei Login für Benutzer {UserId}", user.Id);
                 
-                // Audit-Log für fehlgeschlagenen Login
                 await _auditService.LogAuthenticationEventAsync(
                     AuditOperations.LoginFailed, 
                     user.Id, 
-                    $"{user.Vorname} {user.Nachname}", 
+                    $"{user.FirstName} {user.LastName}", 
                     false, 
                     failureReason: "Invalid password");
                 
                 return AuthResult.Failure("Ungültige Anmeldedaten");
             }
 
-            // Prüfen ob Passwort-Reset erforderlich ist
             if (PasswordSecurityService.IsPasswordResetRequired(user))
             {
                 _logger.LogInformation("Passwort-Reset erforderlich für Benutzer {UserId}", user.Id);
                 return AuthResult.Failure("Passwort-Reset erforderlich. Bitte setzen Sie ein neues Passwort");
             }
 
-            // LastLogin aktualisieren
             user.LastLogin = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
-            // JWT-Token generieren
             var token = await GenerateJwtTokenAsync(user);
             var expiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationInMinutes);
 
-            // Audit-Log für erfolgreichen Login
             await _auditService.LogAuthenticationEventAsync(
                 AuditOperations.Login, 
                 user.Id, 
-                $"{user.Vorname} {user.Nachname}", 
+                $"{user.FirstName} {user.LastName}", 
                 true);
 
             _logger.LogInformation("Erfolgreicher Login für Benutzer {UserId}", user.Id);
@@ -255,7 +240,6 @@ public class AuthService : IAuthService
             // Claims für den JWT-Token erstellen - alle erforderlichen Claims gemäß Task 3.2
             var claims = new List<Claim>
             {
-                // Standard JWT Claims
                 new(JwtRegisteredClaimNames.Sub, user.Id),
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
@@ -263,19 +247,17 @@ public class AuthService : IAuthService
                 new(JwtRegisteredClaimNames.Iss, _jwtSettings.Issuer),
                 new(JwtRegisteredClaimNames.Aud, _jwtSettings.Audience),
                 
-                // Standard ASP.NET Core Claims
                 new(ClaimTypes.NameIdentifier, user.Id),
                 new(ClaimTypes.Name, user.FullName),
-                new(ClaimTypes.GivenName, user.Vorname),
-                new(ClaimTypes.Surname, user.Nachname),
-                new(ClaimTypes.Role, user.Rolle),
+                new(ClaimTypes.GivenName, user.FirstName),
+                new(ClaimTypes.Surname, user.LastName),
+                new(ClaimTypes.Role, user.Role),
                 
-                // Custom Claims für erweiterte Funktionalität
                 new("user_id", user.Id),
-                new("first_name", user.Vorname),
-                new("last_name", user.Nachname),
+                new("first_name", user.FirstName),
+                new("last_name", user.LastName),
                 new("full_name", user.FullName),
-                new("role", user.Rolle),
+                new("role", user.Role),
                 new("is_admin", user.IsAdmin.ToString().ToLower()),
                 new("is_activated", user.IsActivated.ToString().ToLower()),
                 new("created_at", user.CreatedAt.ToString("O")),
@@ -315,7 +297,7 @@ public class AuthService : IAuthService
             var tokenString = tokenHandler.WriteToken(token);
 
             _logger.LogInformation("JWT-Token erfolgreich generiert für Benutzer {UserId} mit Rolle {Role}", 
-                user.Id, user.Rolle);
+                user.Id, user.Role);
             
             // Token-Details für Debugging (nur in Development)
             if (_logger.IsEnabled(LogLevel.Debug))

@@ -11,10 +11,10 @@ public class TimeEntry
     
     [Required]
     [MaxLength(20)]
-    public string EntryType { get; set; } = string.Empty; // "start", "end", "pause_start", "pause_end"
+    public string EntryType { get; set; } = string.Empty;
     
     [Required]
-    public DateTime TimestampEntry { get; set; }
+    public DateTime Timestamp { get; set; }
     
     public DateTime WorkDate { get; set; }
     
@@ -30,7 +30,6 @@ public class TimeEntry
     
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     
-    // Navigation Properties
     public virtual User User { get; set; } = null!;
 }
 

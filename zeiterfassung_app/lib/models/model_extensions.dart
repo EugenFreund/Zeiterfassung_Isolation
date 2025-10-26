@@ -166,7 +166,7 @@ extension CreateUserRequestNewExtensions on CreateUserRequestNew {
 
   /// Gibt eine Zusammenfassung für Bestätigungsdialoge zurück
   String get summary {
-    return 'Neuer ${roleDisplayName}: $fullName ($email)';
+    return 'Neuer $roleDisplayName: $fullName ($email)';
   }
 
   /// Gibt die Rolle in benutzerfreundlicher Form zurück

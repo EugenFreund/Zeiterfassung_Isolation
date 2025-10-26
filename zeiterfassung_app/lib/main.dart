@@ -4,16 +4,17 @@ import 'config/app_config.dart';
 import 'config/secrets.dart';
 import 'config/app_initializer.dart';
 import 'providers/app_state_notifier.dart';
-// import 'providers/auth_state_notifier.dart'; // Temporär auskommentiert
+import 'providers/auth_state_notifier.dart';
 import 'services/storage_service.dart';
 import 'services/gps_service.dart';
 import 'services/network_service.dart';
 import 'services/time_service.dart';
-
-// import 'services/auth_service.dart'; // Temporär auskommentiert wegen Konflikten
-// import 'services/admin_service.dart'; // Temporär auskommentiert wegen Konflikten
-// import 'services/profile_service.dart'; // Temporär auskommentiert
+import 'services/auth_service.dart';
+import 'services/admin_service.dart';
+import 'services/profile_service.dart';
 import 'services/role_service.dart';
+import 'widgets/app_navigator.dart';
+import 'config/service_locator.dart';
 
 
 void main() async {
@@ -44,36 +45,19 @@ void main() async {
     createUserUrl: Secrets.createUserUrl,
   );
 
-  // Temporär auskommentiert wegen Service-Konflikten
-  // Diese werden in den kommenden Tasks schrittweise migriert
-  /*
-  final authService = AuthService(
-    networkService: networkService,
-    secureStorageService: secureStorageService,
-  );
-  */
-
-  // final profileService = ProfileService(
-  //   secureStorageService: secureStorageService,
-  // ); // Temporär auskommentiert
-
-  /*
-  final adminService = AdminService(
-    networkService: networkService,
-  );
-  */
-
+  // Verwende neue Services aus ServiceLocator
+  final authService = ServiceLocator.get<AuthService>();
+  final adminService = ServiceLocator.get<AdminService>();
   final roleService = RoleService();
 
-  // Temporär vereinfachte AuthStateNotifier ohne AuthService
-  /*
+  // AuthStateNotifier mit neuen Services
+  final profileService = ServiceLocator.get<ProfileService>();
   final authStateNotifier = AuthStateNotifier(
     authService: authService,
     profileService: profileService,
   );
 
   await authStateNotifier.initialize();
-  */
 
   // TimeService mit vereinfachter Konfiguration
   final timeService = TimeService(
@@ -98,9 +82,9 @@ void main() async {
   runApp(
     MyApp(
       appStateNotifier: appStateNotifier,
-      // authStateNotifier: authStateNotifier, // Temporär auskommentiert
-      // authService: authService, // Temporär auskommentiert
-      // adminService: adminService, // Temporär auskommentiert
+      authStateNotifier: authStateNotifier,
+      authService: authService,
+      adminService: adminService,
       roleService: roleService,
     ),
   );
@@ -108,17 +92,17 @@ void main() async {
 
 class MyApp extends StatelessWidget {
   final AppStateNotifier appStateNotifier;
-  // final AuthStateNotifier authStateNotifier; // Temporär auskommentiert
-  // final AuthService authService; // Temporär auskommentiert
-  // final AdminService adminService; // Temporär auskommentiert
+  final AuthStateNotifier authStateNotifier;
+  final AuthService authService;
+  final AdminService adminService;
   final RoleService roleService;
 
   const MyApp({
     super.key,
     required this.appStateNotifier,
-    // required this.authStateNotifier, // Temporär auskommentiert
-    // required this.authService, // Temporär auskommentiert
-    // required this.adminService, // Temporär auskommentiert
+    required this.authStateNotifier,
+    required this.authService,
+    required this.adminService,
     required this.roleService,
   });
 
@@ -126,10 +110,10 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // ChangeNotifierProvider.value(value: authStateNotifier), // Temporär auskommentiert
+        ChangeNotifierProvider.value(value: authStateNotifier),
         ChangeNotifierProvider.value(value: appStateNotifier),
-        // Provider.value(value: authService), // Temporär auskommentiert
-        // Provider.value(value: adminService), // Temporär auskommentiert
+        Provider.value(value: authService),
+        Provider.value(value: adminService),
         Provider.value(value: roleService),
       ],
       child: MaterialApp(
@@ -138,26 +122,7 @@ class MyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
           useMaterial3: true,
         ),
-        home: const Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.access_time, size: 64, color: Colors.blue),
-                SizedBox(height: 16),
-                Text(
-                  'Zeiterfassung App',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'App wird migriert...',
-                  style: TextStyle(fontSize: 16, color: Colors.grey),
-                ),
-              ],
-            ),
-          ),
-        ),
+        home: const AppNavigator(),
       ),
     );
   }

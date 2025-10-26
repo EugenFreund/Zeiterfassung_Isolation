@@ -24,11 +24,11 @@ class EnvironmentConfig {
   static String get apiBaseUrl {
     switch (current) {
       case Environment.development:
-        return 'http://localhost:5000'; // Lokale ASP.NET API
+        return 'http://10.0.2.2:5000'; // Android Emulator -> Host System
       case Environment.staging:
-        return 'https://staging-api.zeiterfassung.com';
+        return 'https://zeiterfassung-api-staging.azurecontainerapps.io';
       case Environment.production:
-        return 'https://api.zeiterfassung.com';
+        return 'https://zeiterfassung-api.azurecontainerapps.io'; // Azure Container Apps URL
     }
   }
 
@@ -99,6 +99,97 @@ class EnvironmentConfig {
   static bool get enableMockData => current == Environment.development;
   static bool get enableApiLogging => current == Environment.development;
   static bool get enablePerformanceMonitoring => current != Environment.production;
+
+  /// Environment-Checks
+  static bool get isDevelopment => current == Environment.development;
+  static bool get isStaging => current == Environment.staging;
+  static bool get isProduction => current == Environment.production;
+
+  /// Current Environment String
+  static String get currentEnvironment => current.name;
+
+  /// API Configuration Object
+  static ApiConfigData get apiConfig => ApiConfigData(
+    baseUrl: fullApiUrl,
+    connectTimeout: requestTimeout,
+    receiveTimeout: requestTimeout,
+    sendTimeout: requestTimeout,
+    maxRetries: 3,
+    retryDelay: const Duration(seconds: 1),
+    enableLogging: isDebugMode,
+    enableNetworkLogging: isDebugMode,
+    enableErrorReporting: !isDebugMode,
+    logLevel: logLevel.name,
+    connectTimeoutSeconds: requestTimeout.inSeconds,
+    receiveTimeoutSeconds: requestTimeout.inSeconds,
+    sendTimeoutSeconds: requestTimeout.inSeconds,
+    retryDelaySeconds: 1,
+    enableSslPinning: isProduction,
+    allowSelfSignedCertificates: !validateSslCertificates,
+  );
+
+  /// Configuration Validation
+  static bool validateCurrentConfig() {
+    try {
+      final config = apiConfig;
+      return config.baseUrl.isNotEmpty && 
+             config.connectTimeout.inMilliseconds > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Print Configuration Info
+  static void printConfigurationInfo() {
+    if (!isDebugMode) return;
+    
+    print('=== Environment Configuration ===');
+    print('Environment: ${current.name}');
+    print('API URL: $fullApiUrl');
+    print('Debug Mode: $isDebugMode');
+    print('SSL Validation: $validateSslCertificates');
+    print('Timeout: ${requestTimeout.inSeconds}s');
+    print('================================');
+  }
+}
+
+/// API Configuration Data Class
+class ApiConfigData {
+  final String baseUrl;
+  final Duration connectTimeout;
+  final Duration receiveTimeout;
+  final Duration sendTimeout;
+  final int maxRetries;
+  final Duration retryDelay;
+  final bool enableLogging;
+  final bool enableNetworkLogging;
+  final bool enableErrorReporting;
+  final String logLevel;
+  final int connectTimeoutSeconds;
+  final int receiveTimeoutSeconds;
+  final int sendTimeoutSeconds;
+  final int retryDelaySeconds;
+  final bool enableSslPinning;
+  final bool allowSelfSignedCertificates;
+
+  const ApiConfigData({
+    required this.baseUrl,
+    required this.connectTimeout,
+    required this.receiveTimeout,
+    required this.sendTimeout,
+    required this.maxRetries,
+    required this.retryDelay,
+    required this.enableLogging,
+    required this.enableNetworkLogging,
+    required this.enableErrorReporting,
+    required this.logLevel,
+    required this.connectTimeoutSeconds,
+    required this.receiveTimeoutSeconds,
+    required this.sendTimeoutSeconds,
+    required this.retryDelaySeconds,
+    required this.enableSslPinning,
+    required this.allowSelfSignedCertificates,
+  });
 }
 
 /// Verfügbare Umgebungen

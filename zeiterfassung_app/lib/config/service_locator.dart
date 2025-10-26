@@ -7,6 +7,8 @@ import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/time_entry_service.dart';
 import '../services/admin_service.dart';
+import '../services/profile_service.dart';
+import '../services/secure_storage_service.dart';
 import 'config_validator.dart';
 import 'config_helper.dart';
 import 'environment_config.dart';
@@ -36,7 +38,7 @@ class ServiceLocator {
       if (!isConfigValid) {
         throw Exception('API-Konfiguration ist ungültig');
       }
-      
+
       // Zusätzliche Validierung der neuen Konfiguration
       if (!ConfigHelper.validateAllConfigs()) {
         throw Exception('Erweiterte Konfigurationsvalidierung fehlgeschlagen');
@@ -74,9 +76,7 @@ class ServiceLocator {
     // Secure Storage als Singleton registrieren
     _getIt.registerSingleton<FlutterSecureStorage>(
       const FlutterSecureStorage(
-        aOptions: AndroidOptions(
-          encryptedSharedPreferences: true,
-        ),
+        aOptions: AndroidOptions(encryptedSharedPreferences: true),
         iOptions: IOSOptions(
           accessibility: KeychainAccessibility.first_unlock_this_device,
         ),
@@ -134,9 +134,15 @@ class ServiceLocator {
 
     // AdminService als Singleton registrieren
     _getIt.registerSingleton<AdminService>(
-      AdminService(
-        apiClient: _getIt<ApiClient>(),
-        logger: _getIt<Logger>(),
+      AdminService(apiClient: _getIt<ApiClient>(), logger: _getIt<Logger>()),
+    );
+
+    // ProfileService als Singleton registrieren
+    _getIt.registerSingleton<ProfileService>(
+      ProfileService(
+        secureStorageService: SecureStorageService(
+          secureStorage: _getIt<FlutterSecureStorage>(),
+        ),
       ),
     );
 
@@ -146,7 +152,9 @@ class ServiceLocator {
   /// Gibt einen Service vom angegebenen Typ zurück
   static T get<T extends Object>() {
     if (!_isInitialized) {
-      throw Exception('ServiceLocator ist nicht initialisiert. Rufe setup() auf.');
+      throw Exception(
+        'ServiceLocator ist nicht initialisiert. Rufe setup() auf.',
+      );
     }
     return _getIt<T>();
   }
@@ -159,14 +167,14 @@ class ServiceLocator {
   /// Entfernt alle registrierten Services (für Tests)
   static Future<void> reset() async {
     _logger.i('Setze ServiceLocator zurück...');
-    
+
     try {
       // Alle Services ordnungsgemäß beenden
       await _disposeServices();
-      
+
       // GetIt zurücksetzen
       await _getIt.reset();
-      
+
       _isInitialized = false;
       _logger.i('ServiceLocator erfolgreich zurückgesetzt');
     } catch (e) {
@@ -210,18 +218,22 @@ class ServiceLocator {
     _getIt.registerSingleton<T>(
       service,
       instanceName: instanceName,
-      dispose: dispose ? (service) async {
-        if (service is Disposable) {
-          await service.dispose();
-        }
-      } : null,
+      dispose: dispose
+          ? (service) async {
+              if (service is Disposable) {
+                await service.dispose();
+              }
+            }
+          : null,
     );
 
     _logger.d('Benutzerdefinierter Service ${T.toString()} registriert');
   }
 
   /// Entfernt einen spezifischen Service
-  static Future<void> unregister<T extends Object>({String? instanceName}) async {
+  static Future<void> unregister<T extends Object>({
+    String? instanceName,
+  }) async {
     if (!_getIt.isRegistered<T>(instanceName: instanceName)) {
       _logger.w('Service ${T.toString()} ist nicht registriert');
       return;
@@ -238,7 +250,9 @@ class ServiceLocator {
     _logger.i('=== Registrierte Services ===');
     _logger.i('Initialisiert: $_isInitialized');
     _logger.i('Logger: ${_getIt.isRegistered<Logger>()}');
-    _logger.i('FlutterSecureStorage: ${_getIt.isRegistered<FlutterSecureStorage>()}');
+    _logger.i(
+      'FlutterSecureStorage: ${_getIt.isRegistered<FlutterSecureStorage>()}',
+    );
     _logger.i('TokenManager: ${_getIt.isRegistered<TokenManager>()}');
     _logger.i('ApiClient: ${_getIt.isRegistered<ApiClient>()}');
     _logger.i('AuthService: ${_getIt.isRegistered<AuthService>()}');

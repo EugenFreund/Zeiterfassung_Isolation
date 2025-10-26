@@ -38,8 +38,8 @@ public class UserService : IUserService
 
             var users = await _context.Users
                 .Include(u => u.TimeEntries)
-                .OrderBy(u => u.Nachname)
-                .ThenBy(u => u.Vorname)
+                .OrderBy(u => u.LastName)
+                .ThenBy(u => u.FirstName)
                 .ToListAsync();
 
             _logger.LogInformation("Erfolgreich {Count} Benutzer abgerufen", users.Count);
@@ -85,11 +85,11 @@ public class UserService : IUserService
             var user = new User
             {
                 Id = Guid.NewGuid().ToString(),
-                Vorname = request.FirstName.Trim(),
-                Nachname = request.LastName.Trim(),
+                FirstName = request.FirstName.Trim(),
+                LastName = request.LastName.Trim(),
                 PasswordHash = hashedPassword,
-                Rolle = request.Role?.ToLower() ?? "user",
-                IsActivated = false, // Benutzer muss erst Passwort setzen
+                Role = request.Role?.ToLower() ?? "user",
+                IsActivated = false,
                 PasswordResetRequired = true,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
@@ -100,15 +100,15 @@ public class UserService : IUserService
             await _context.SaveChangesAsync();
 
             _logger.LogInformation("Benutzer {UserId} erfolgreich erstellt: {FirstName} {LastName}", 
-                user.Id, user.Vorname, user.Nachname);
+                user.Id, user.FirstName, user.LastName);
 
             // Response erstellen
             return new CreateUserResponse
             {
                 UserId = user.Id,
-                FirstName = user.Vorname,
-                LastName = user.Nachname,
-                Role = user.Rolle,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Role = user.Role,
                 TemporaryPassword = temporaryPassword,
                 CreatedAt = user.CreatedAt
             };
@@ -163,8 +163,8 @@ public class UserService : IUserService
             return new ResetPasswordResponse
             {
                 UserId = user.Id,
-                FirstName = user.Vorname,
-                LastName = user.Nachname,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
                 TemporaryPassword = temporaryPassword,
                 ResetAt = user.PasswordResetAt.Value,
                 Message = "Passwort wurde erfolgreich zurückgesetzt. Der Benutzer muss sich mit dem temporären Passwort anmelden und ein neues Passwort setzen."
@@ -193,12 +193,12 @@ public class UserService : IUserService
 
             var user = await _context.Users
                 .Include(u => u.TimeEntries)
-                .FirstOrDefaultAsync(u => u.Vorname == firstName.Trim() && u.Nachname == lastName.Trim());
+                .FirstOrDefaultAsync(u => u.FirstName == firstName.Trim() && u.LastName == lastName.Trim());
 
             if (user != null)
             {
                 _logger.LogDebug("Benutzer {UserId} gefunden: {FirstName} {LastName}", 
-                    user.Id, user.Vorname, user.Nachname);
+                    user.Id, user.FirstName, user.LastName);
             }
 
             return user;
@@ -250,7 +250,7 @@ public class UserService : IUserService
             }
 
             var exists = await _context.Users
-                .AnyAsync(u => u.Vorname == firstName.Trim() && u.Nachname == lastName.Trim());
+                .AnyAsync(u => u.FirstName == firstName.Trim() && u.LastName == lastName.Trim());
 
             _logger.LogDebug("Benutzer {FirstName} {LastName} existiert: {Exists}", 
                 firstName, lastName, exists);
@@ -291,11 +291,10 @@ public class UserService : IUserService
             // Prüfen ob Name geändert wird und bereits existiert
             if (!string.IsNullOrWhiteSpace(request.FirstName) || !string.IsNullOrWhiteSpace(request.LastName))
             {
-                var newFirstName = request.FirstName?.Trim() ?? user.Vorname;
-                var newLastName = request.LastName?.Trim() ?? user.Nachname;
+                var newFirstName = request.FirstName?.Trim() ?? user.FirstName;
+                var newLastName = request.LastName?.Trim() ?? user.LastName;
 
-                // Nur prüfen wenn sich der Name tatsächlich ändert
-                if (newFirstName != user.Vorname || newLastName != user.Nachname)
+                if (newFirstName != user.FirstName || newLastName != user.LastName)
                 {
                     var existingUser = await GetUserByNameAsync(newFirstName, newLastName);
                     if (existingUser != null && existingUser.Id != user.Id)
@@ -306,14 +305,13 @@ public class UserService : IUserService
                     }
                 }
 
-                user.Vorname = newFirstName;
-                user.Nachname = newLastName;
+                user.FirstName = newFirstName;
+                user.LastName = newLastName;
             }
 
-            // Weitere Felder aktualisieren
             if (!string.IsNullOrWhiteSpace(request.Role))
             {
-                user.Rolle = request.Role.ToLower();
+                user.Role = request.Role.ToLower();
             }
 
             if (request.IsActivated.HasValue)

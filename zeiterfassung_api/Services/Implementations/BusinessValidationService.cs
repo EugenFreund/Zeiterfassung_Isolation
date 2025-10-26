@@ -84,14 +84,12 @@ public class BusinessValidationService : IBusinessValidationService
             // Alle Einträge des Benutzers für den Arbeitstag abrufen
             var dayEntries = await _context.TimeEntries
                 .Where(te => te.UserId == userId && te.WorkDate == workDate.Date)
-                .OrderBy(te => te.TimestampEntry)
+                .OrderBy(te => te.Timestamp)
                 .ToListAsync();
 
-            // Letzten Eintrag prüfen
             var lastEntry = dayEntries.LastOrDefault();
             if (lastEntry != null)
             {
-                // Sequenz-Validierung
                 var validNextTypes = ValidEntrySequences[lastEntry.EntryType];
                 if (!validNextTypes.Contains(entryType))
                 {
@@ -100,15 +98,13 @@ public class BusinessValidationService : IBusinessValidationService
                     return result;
                 }
 
-                // Zeitstempel muss nach dem letzten Eintrag sein
-                if (timestamp <= lastEntry.TimestampEntry)
+                if (timestamp <= lastEntry.Timestamp)
                 {
-                    result.AddError($"Zeitstempel muss nach dem letzten Eintrag ({lastEntry.TimestampEntry:HH:mm}) liegen");
+                    result.AddError($"Zeitstempel muss nach dem letzten Eintrag ({lastEntry.Timestamp:HH:mm}) liegen");
                     return result;
                 }
 
-                // Minimaler Abstand zwischen Einträgen (1 Minute)
-                if ((timestamp - lastEntry.TimestampEntry).TotalMinutes < 1)
+                if ((timestamp - lastEntry.Timestamp).TotalMinutes < 1)
                 {
                     result.AddError("Zwischen Zeiterfassungseinträgen muss mindestens 1 Minute liegen");
                     return result;
@@ -165,7 +161,7 @@ public class BusinessValidationService : IBusinessValidationService
 
             // Duplikatsprüfung
             var query = _context.Users
-                .Where(u => u.Vorname == normalizedFirstName && u.Nachname == normalizedLastName);
+                .Where(u => u.FirstName == normalizedFirstName && u.LastName == normalizedLastName);
 
             // Benutzer ausschließen falls angegeben (für Updates)
             if (!string.IsNullOrWhiteSpace(excludeUserId))
@@ -181,17 +177,16 @@ public class BusinessValidationService : IBusinessValidationService
                 result.AdditionalInfo["existingUserCreated"] = existingUser.CreatedAt;
             }
 
-            // Ähnliche Namen prüfen (Warnung)
             var similarUsers = await _context.Users
-                .Where(u => (u.Vorname.Contains(normalizedFirstName) || normalizedFirstName.Contains(u.Vorname)) &&
-                           (u.Nachname.Contains(normalizedLastName) || normalizedLastName.Contains(u.Nachname)) &&
+                .Where(u => (u.FirstName.Contains(normalizedFirstName) || normalizedFirstName.Contains(u.FirstName)) &&
+                           (u.LastName.Contains(normalizedLastName) || normalizedLastName.Contains(u.LastName)) &&
                            (excludeUserId == null || u.Id != excludeUserId))
                 .Take(3)
                 .ToListAsync();
 
             if (similarUsers.Any())
             {
-                var similarNames = string.Join(", ", similarUsers.Select(u => $"{u.Vorname} {u.Nachname}"));
+                var similarNames = string.Join(", ", similarUsers.Select(u => $"{u.FirstName} {u.LastName}"));
                 result.AddWarning($"Ähnliche Benutzernamen gefunden: {similarNames}");
             }
 
@@ -327,15 +322,14 @@ public class BusinessValidationService : IBusinessValidationService
             }
 
             var existingEntries = await query
-                .OrderBy(te => te.TimestampEntry)
+                .OrderBy(te => te.Timestamp)
                 .ToListAsync();
 
-            // Vereinfachte Überlappungsprüfung basierend auf Zeitstempeln
             foreach (var entry in existingEntries)
             {
-                if (entry.TimestampEntry >= startTime && entry.TimestampEntry <= endTime)
+                if (entry.Timestamp >= startTime && entry.Timestamp <= endTime)
                 {
-                    result.AddError($"Zeiterfassungseintrag um {entry.TimestampEntry:HH:mm} überschneidet sich mit dem angegebenen Zeitraum");
+                    result.AddError($"Zeiterfassungseintrag um {entry.Timestamp:HH:mm} überschneidet sich mit dem angegebenen Zeitraum");
                 }
             }
 
@@ -364,7 +358,7 @@ public class BusinessValidationService : IBusinessValidationService
             // Alle Einträge des Tages abrufen
             var dayEntries = await _context.TimeEntries
                 .Where(te => te.UserId == userId && te.WorkDate == workDate)
-                .OrderBy(te => te.TimestampEntry)
+                .OrderBy(te => te.Timestamp)
                 .ToListAsync();
 
             // Arbeitszeit-Validierung
@@ -452,7 +446,7 @@ public class BusinessValidationService : IBusinessValidationService
             return result; // Kein Pausenstart vorhanden
         }
 
-        var breakMinutes = (pauseEndTimestamp - pauseStartEntry.TimestampEntry).TotalMinutes;
+        var breakMinutes = (pauseEndTimestamp - pauseStartEntry.Timestamp).TotalMinutes;
 
         // Minimale Pausenzeit prüfen
         if (breakMinutes < MinBreakMinutes)
@@ -478,32 +472,32 @@ public class BusinessValidationService : IBusinessValidationService
         DateTime? workStart = null;
 
         var entriesWithEnd = dayEntries.ToList();
-        entriesWithEnd.Add(new TimeEntry { EntryType = "end", TimestampEntry = endTimestamp });
+        entriesWithEnd.Add(new TimeEntry { EntryType = "end", Timestamp = endTimestamp });
 
-        foreach (var entry in entriesWithEnd.OrderBy(e => e.TimestampEntry))
+        foreach (var entry in entriesWithEnd.OrderBy(e => e.Timestamp))
         {
             switch (entry.EntryType)
             {
                 case "start":
-                    workStart = entry.TimestampEntry;
+                    workStart = entry.Timestamp;
                     break;
 
                 case "pause_start":
                     if (workStart.HasValue)
                     {
-                        workMinutes += (int)(entry.TimestampEntry - workStart.Value).TotalMinutes;
+                        workMinutes += (int)(entry.Timestamp - workStart.Value).TotalMinutes;
                         workStart = null;
                     }
                     break;
 
                 case "pause_end":
-                    workStart = entry.TimestampEntry;
+                    workStart = entry.Timestamp;
                     break;
 
                 case "end":
                     if (workStart.HasValue)
                     {
-                        workMinutes += (int)(entry.TimestampEntry - workStart.Value).TotalMinutes;
+                        workMinutes += (int)(entry.Timestamp - workStart.Value).TotalMinutes;
                         workStart = null;
                     }
                     break;

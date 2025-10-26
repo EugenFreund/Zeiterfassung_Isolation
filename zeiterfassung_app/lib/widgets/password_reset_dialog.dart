@@ -85,7 +85,7 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
               const SizedBox(height: 16),
             ],
             DropdownButtonFormField<AdminUser>(
-              value: _selectedUser,
+              initialValue: _selectedUser,
               decoration: const InputDecoration(
                 labelText: 'Benutzer auswählen',
                 border: OutlineInputBorder(),

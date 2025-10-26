@@ -8,18 +8,18 @@ public class User
     
     [Required]
     [MaxLength(100)]
-    public string Vorname { get; set; } = string.Empty;
+    public string FirstName { get; set; } = string.Empty;
     
     [Required]
     [MaxLength(100)]
-    public string Nachname { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
     
     [Required]
     public string PasswordHash { get; set; } = string.Empty;
     
     [Required]
     [MaxLength(20)]
-    public string Rolle { get; set; } = "user";
+    public string Role { get; set; } = "user";
     
     public bool IsActivated { get; set; } = false;
     
@@ -37,6 +37,6 @@ public class User
     public virtual ICollection<TimeEntry> TimeEntries { get; set; } = new List<TimeEntry>();
     
     // Computed Properties
-    public string FullName => $"{Vorname} {Nachname}";
-    public bool IsAdmin => Rolle.Equals("admin", StringComparison.OrdinalIgnoreCase);
+    public string FullName => $"{FirstName} {LastName}";
+    public bool IsAdmin => Role.Equals("admin", StringComparison.OrdinalIgnoreCase);
 }

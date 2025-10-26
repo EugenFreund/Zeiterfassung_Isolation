@@ -7,6 +7,7 @@ import '../models/create_user_request.dart';
 import '../models/create_user_request_new.dart';
 import '../models/create_user_response.dart';
 import '../models/create_user_response_new.dart';
+import '../models/admin_dashboard_response.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 import '../utils/error_handler.dart';
@@ -38,19 +39,18 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
     _loadAdminData();
   }
 
+  AdminDashboardResponse? _dashboardData;
+
   /// Lädt Admin-Daten und Statistiken
   Future<void> _loadAdminData() async {
     await RetryMechanism.executeWithRetry(
       () => executeWithLoading(
         _loadAdminDataOperation,
         () async {
-          // TODO: Hier werden später echte Daten geladen
-          await Future.delayed(const Duration(milliseconds: 500)); // Simuliere Ladezeit
-          
-          // Simuliere gelegentliche Fehler für Demo
-          // if (Random().nextBool()) {
-          //   throw AuthException(AuthErrorType.networkError, 'Simulierter Netzwerkfehler');
-          // }
+          final dashboardResponse = await _adminService.getDashboardStatistics();
+          setState(() {
+            _dashboardData = dashboardResponse;
+          });
         },
         loadingMessage: 'Lade Admin-Dashboard...',
         onError: (error) {
@@ -123,6 +123,10 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
               children: [
                 _buildWelcomeSection(profile?.firstName ?? 'Admin'),
                 const SizedBox(height: 24),
+                if (_dashboardData != null && _dashboardData!.hasData) ...[
+                  _buildDashboardStatistics(_dashboardData!.data!),
+                  const SizedBox(height: 24),
+                ],
                 _buildQuickActions(),
               ],
             ),
@@ -165,6 +169,124 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Dashboard-Statistiken anzeigen
+  Widget _buildDashboardStatistics(AdminDashboardData data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Übersicht',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                title: 'Benutzer gesamt',
+                value: data.totalUsers.toString(),
+                icon: Icons.people,
+                color: Colors.blue,
+                subtitle: '${data.activeUsers} aktiv',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildStatCard(
+                title: 'Zeiteinträge heute',
+                value: data.timeEntriesToday.toString(),
+                icon: Icons.access_time,
+                color: Colors.green,
+                subtitle: 'von ${data.totalTimeEntries} gesamt',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                title: 'Diese Woche',
+                value: data.timeEntriesThisWeek.toString(),
+                icon: Icons.calendar_view_week,
+                color: Colors.orange,
+                subtitle: 'Zeiteinträge',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildStatCard(
+                title: 'Unverifiziert',
+                value: data.unverifiedUsers.toString(),
+                icon: Icons.warning,
+                color: data.unverifiedUsers > 0 ? Colors.red : Colors.grey,
+                subtitle: 'Benutzer',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Erstellt eine Statistik-Karte
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+    required String subtitle,
+  }) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: color, size: 24),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
               ),
             ),
           ],

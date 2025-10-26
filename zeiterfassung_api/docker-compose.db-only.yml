@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Datenbank für lokale Entwicklung
+  postgres:
+    image: postgres:16-alpine
+    container_name: zeiterfassung-postgres-dev
+    restart: unless-stopped
+    environment:
+      # Datenbank-Konfiguration
+      POSTGRES_DB: zeiterfassung_db
+      POSTGRES_USER: zeiterfassung_user
+      POSTGRES_PASSWORD: zeiterfassung_secure_password_123
+      
+      # Performance-Optimierung
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    
+    ports:
+      # Port-Mapping: Host:Container
+      # Deine API (lokal oder in Docker) greift auf localhost:5432 zu
+      - "5432:5432"
+    
+    volumes:
+      # Persistente Daten (überleben Container-Neustarts)
+      - postgres_data:/var/lib/postgresql/data
+      
+      # Optionale Initialization Scripts
+      # - ./init-scripts:/docker-entrypoint-initdb.d
+    
+    networks:
+      - zeiterfassung-network
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zeiterfassung_user -d zeiterfassung_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Optional: pgAdmin für Datenbank-Verwaltung
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: zeiterfassung-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@zeiterfassung.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    
+    ports:
+      - "5050:80"
+    
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    
+    networks:
+      - zeiterfassung-network
+    
+    depends_on:
+      - postgres
+
+# Persistente Volumes
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+# Netzwerk für Container-Kommunikation
+networks:
+  zeiterfassung-network:
+    driver: bridge

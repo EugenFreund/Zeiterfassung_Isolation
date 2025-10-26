@@ -212,7 +212,7 @@ class ApiTester {
 
   /// Druckt einen formatierten Test-Report
   static void _printTestReport(ApiTestReport report) {
-    _logger.i('\n' + '=' * 50);
+    _logger.i('\n${'=' * 50}');
     _logger.i('📊 API-TEST-REPORT');
     _logger.i('=' * 50);
     

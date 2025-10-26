@@ -40,6 +40,10 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
 
+    // URL-Konfiguration explizit setzen (überschreibt launchSettings.json)
+    var urls = builder.Configuration["ASPNETCORE_URLS"] ?? "http://localhost:5000";
+    builder.WebHost.UseUrls(urls);
+
     // Environment Variables zu Configuration hinzufügen
     builder.Configuration.AddEnvironmentVariables();
 
@@ -259,7 +263,7 @@ try
     // Controllers hinzufügen
     builder.Services.AddControllers();
 
-    // API Versioning konfigurieren
+    // API Versioning konfigurieren (vereinfacht für Development)
     builder.Services.AddApiVersioning(options =>
     {
         options.DefaultApiVersion = new Asp.Versioning.ApiVersion(1, 0);
@@ -319,29 +323,12 @@ try
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(c =>
     {
-        // Mehrere API-Versionen konfigurieren
+        // Einzelne API-Version konfigurieren
         c.SwaggerDoc("v1", new OpenApiInfo
         {
             Title = "Zeiterfassung API",
             Version = "v1.0.0",
             Description = "Eine umfassende REST API für die Zeiterfassungsanwendung mit Benutzerauthentifizierung, Zeiterfassung und administrativen Funktionen.",
-            Contact = new OpenApiContact
-            {
-                Name = "Zeiterfassung Team",
-                Email = "support@zeiterfassung.com"
-            },
-            License = new OpenApiLicense
-            {
-                Name = "MIT License",
-                Url = new Uri("https://opensource.org/licenses/MIT")
-            }
-        });
-
-        c.SwaggerDoc("v2", new OpenApiInfo
-        {
-            Title = "Zeiterfassung API",
-            Version = "v2.0.0",
-            Description = "Erweiterte Version der Zeiterfassung API mit zusätzlichen Features und Verbesserungen.",
             Contact = new OpenApiContact
             {
                 Name = "Zeiterfassung Team",
@@ -422,7 +409,6 @@ try
         app.UseSwaggerUI(c =>
         {
             c.SwaggerEndpoint("/swagger/v1/swagger.json", "Zeiterfassung API v1.0");
-            c.SwaggerEndpoint("/swagger/v2/swagger.json", "Zeiterfassung API v2.0");
             c.RoutePrefix = string.Empty; // Swagger UI als Startseite
             
             // Zusätzliche UI-Konfiguration
@@ -487,7 +473,11 @@ try
         };
     });
 
-    app.UseHttpsRedirection();
+    // HTTPS Redirect nur in Production aktivieren
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHttpsRedirection();
+    }
 
     // CORS vor Authentication verwenden
     if (corsSettings != null)

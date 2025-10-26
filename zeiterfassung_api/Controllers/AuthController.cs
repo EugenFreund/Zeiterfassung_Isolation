@@ -12,7 +12,6 @@ namespace ZeiterfassungApi.Controllers;
 [ApiController]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Asp.Versioning.ApiVersion("1.0")]
-[Asp.Versioning.ApiVersion("2.0")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -124,9 +123,9 @@ public class AuthController : ControllerBase
                 Success = true,
                 Token = result.Token!,
                 UserId = result.User!.Id,
-                Vorname = result.User.Vorname,
-                Nachname = result.User.Nachname,
-                Rolle = result.User.Rolle,
+                FirstName = result.User.FirstName,
+                LastName = result.User.LastName,
+                Role = result.User.Role,
                 IsAdmin = result.User.IsAdmin,
                 ExpiresAt = result.ExpiresAt,
                 Message = "Login erfolgreich"

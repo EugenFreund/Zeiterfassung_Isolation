@@ -1,6 +1,7 @@
 /// Barrel file für alle neuen ASP.NET API-kompatiblen Models
 /// 
 /// Exportiert alle Models für einfache Imports
+library;
 
 // Core API Response Models
 export 'api_response.dart';
@@ -22,8 +23,10 @@ export 'time_entries_response.dart';
 export 'admin_user_response.dart';
 export 'create_user_request_new.dart';
 export 'create_user_response_new.dart';
+export 'update_user_request.dart';
 export 'reset_password_response_new.dart';
 export 'admin_dashboard_response.dart';
+export 'admin_time_entries_response.dart';
 
 // Validation and Error Handling
 export 'validation_exception.dart';

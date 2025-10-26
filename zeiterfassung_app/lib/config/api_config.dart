@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'environment_config.dart';
 
 /// API-Konfiguration für verschiedene Umgebungen
@@ -19,11 +18,11 @@ class ApiConfig {
   
   /// Gibt die vollständige URL für einen Endpoint zurück
   static String getEndpointUrl(String endpoint) {
-    // Entferne führenden Slash falls vorhanden
-    if (endpoint.startsWith('/')) {
-      endpoint = endpoint.substring(1);
+    // Stelle sicher, dass der Endpoint mit einem Slash beginnt
+    if (!endpoint.startsWith('/')) {
+      endpoint = '/$endpoint';
     }
-    return '$baseUrl/$endpoint';
+    return '$baseUrl$endpoint';
   }
   
   /// Prüft ob die aktuelle Umgebung Development ist
@@ -39,28 +38,28 @@ class ApiConfig {
 /// API-Endpoints für verschiedene Services
 class ApiEndpoints {
   // Authentication Endpoints
-  static const String login = 'auth/login';
-  static const String verify = 'auth/verify';
-  static const String setPassword = 'auth/set-password';
-  static const String refreshToken = 'auth/refresh';
+  static const String login = '/auth/login';
+  static const String verify = '/auth/verify';
+  static const String setPassword = '/auth/set-password';
+  static const String refreshToken = '/auth/refresh';
   
   // Time Entry Endpoints
-  static const String timeEntries = 'timeentries';
-  static const String lastTimeEntry = 'timeentries/last';
-  static const String timeEntryStatistics = 'timeentries/statistics';
+  static const String timeEntries = '/timeentries';
+  static const String lastTimeEntry = '/timeentries/last';
+  static const String timeEntryStatistics = '/timeentries/statistics';
   
   // Admin Endpoints
-  static const String adminUsers = 'admin/users';
-  static const String adminDashboard = 'admin/dashboard';
+  static const String adminUsers = '/admin/users';
+  static const String adminDashboard = '/admin/dashboard';
   
   /// Gibt die vollständige URL für einen Admin-User-Endpoint zurück
-  static String adminUserById(String userId) => 'admin/users/$userId';
+  static String adminUserById(String userId) => '/admin/users/$userId';
   
   /// Gibt die vollständige URL für Password-Reset zurück
-  static String adminResetPassword(String userId) => 'admin/users/$userId/reset-password';
+  static String adminResetPassword(String userId) => '/admin/users/$userId/reset-password';
   
   /// Gibt die vollständige URL für einen spezifischen TimeEntry zurück
-  static String timeEntryById(String entryId) => 'timeentries/$entryId';
+  static String timeEntryById(String entryId) => '/timeentries/$entryId';
 }
 
 /// HTTP-Header-Konfiguration

@@ -8,7 +8,8 @@ namespace ZeiterfassungApi.Controllers;
 /// Controller für Performance-Metriken und Monitoring
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
+[Asp.Versioning.ApiVersion("1.0")]
 [Authorize(Roles = "admin")]
 public class MetricsController : ControllerBase
 {

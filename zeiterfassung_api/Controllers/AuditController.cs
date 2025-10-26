@@ -8,7 +8,8 @@ namespace ZeiterfassungApi.Controllers;
 /// Controller für Audit-Logs und Compliance-Berichte
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
+[Asp.Versioning.ApiVersion("1.0")]
 [Authorize(Roles = "admin")]
 public class AuditController : ControllerBase
 {

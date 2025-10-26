@@ -1,0 +1,115 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Datenbank
+  postgres:
+    image: postgres:16-alpine
+    container_name: zeiterfassung-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zeiterfassung_db
+      POSTGRES_USER: zeiterfassung_user
+      POSTGRES_PASSWORD: zeiterfassung_secure_password_123
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    
+    ports:
+      - "5432:5432"
+    
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    
+    networks:
+      - zeiterfassung-network
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zeiterfassung_user -d zeiterfassung_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Zeiterfassung API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    
+    container_name: zeiterfassung-api
+    restart: unless-stopped
+    
+    environment:
+      # ASP.NET Core Konfiguration
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      
+      # Datenbank Connection String
+      # Wichtig: 'postgres' ist der Service-Name im Docker-Netzwerk
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=zeiterfassung_db;Username=zeiterfassung_user;Password=zeiterfassung_secure_password_123"
+      
+      # JWT-Konfiguration
+      JwtSettings__SecretKey: "production-jwt-secret-key-that-is-at-least-32-characters-long"
+      JwtSettings__Issuer: "ZeiterfassungApi"
+      JwtSettings__Audience: "ZeiterfassungApp"
+      JwtSettings__ExpirationInMinutes: "60"
+      
+      # CORS-Konfiguration
+      Cors__AllowedOrigins__0: "http://localhost:3000"
+      Cors__AllowedOrigins__1: "http://localhost:5000"
+      Cors__AllowedOrigins__2: "http://localhost:8080"
+      
+      # Database Settings
+      Database__CommandTimeout: "30"
+      Database__MaxRetryCount: "3"
+      Database__EnableSensitiveDataLogging: "true"
+      Database__EnableDetailedErrors: "true"
+    
+    ports:
+      - "5000:5000"
+    
+    volumes:
+      # Logs persistieren
+      - ./logs:/app/logs
+    
+    networks:
+      - zeiterfassung-network
+    
+    depends_on:
+      postgres:
+        condition: service_healthy
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: pgAdmin
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: zeiterfassung-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@zeiterfassung.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    
+    ports:
+      - "5050:80"
+    
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    
+    networks:
+      - zeiterfassung-network
+    
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+
+networks:
+  zeiterfassung-network:
+    driver: bridge

@@ -81,7 +81,7 @@ public class TimeEntryService : ITimeEntryService
                 Id = Guid.NewGuid().ToString(),
                 UserId = userId,
                 EntryType = request.EntryType.ToLower(),
-                TimestampEntry = request.Timestamp,
+                Timestamp = request.Timestamp,
                 WorkDate = workDate,
                 Notes = request.Notes?.Trim(),
                 LocationInfo = new LocationInfo
@@ -149,7 +149,7 @@ public class TimeEntryService : ITimeEntryService
 
             var entries = await query
                 .OrderBy(te => te.WorkDate)
-                .ThenBy(te => te.TimestampEntry)
+                .ThenBy(te => te.Timestamp)
                 .ToListAsync();
 
             _logger.LogInformation("Erfolgreich {Count} Zeiterfassungseinträge für Benutzer {UserId} abgerufen", 
@@ -196,10 +196,10 @@ public class TimeEntryService : ITimeEntryService
             }
 
             var entries = await query
-                .OrderBy(te => te.User.Nachname)
-                .ThenBy(te => te.User.Vorname)
+                .OrderBy(te => te.User.LastName)
+                .ThenBy(te => te.User.FirstName)
                 .ThenBy(te => te.WorkDate)
-                .ThenBy(te => te.TimestampEntry)
+                .ThenBy(te => te.Timestamp)
                 .ToListAsync();
 
             _logger.LogInformation("Erfolgreich {Count} Zeiterfassungseinträge abgerufen", entries.Count);
@@ -292,10 +292,10 @@ public class TimeEntryService : ITimeEntryService
             }
 
             // Zeitstempel-Validierung: neuer Eintrag muss nach dem letzten sein
-            if (timestamp <= lastEntry.TimestampEntry)
+            if (timestamp <= lastEntry.Timestamp)
             {
                 return TimeEntryValidationResult.Failure(
-                    $"Zeitstempel muss nach dem letzten Eintrag ({lastEntry.TimestampEntry:HH:mm}) liegen",
+                    $"Zeitstempel muss nach dem letzten Eintrag ({lastEntry.Timestamp:HH:mm}) liegen",
                     entryType,
                     lastEntry);
             }
@@ -333,7 +333,7 @@ public class TimeEntryService : ITimeEntryService
             var lastEntry = await _context.TimeEntries
                 .Include(te => te.User)
                 .Where(te => te.UserId == userId && te.WorkDate == targetDate)
-                .OrderByDescending(te => te.TimestampEntry)
+                .OrderByDescending(te => te.Timestamp)
                 .FirstOrDefaultAsync();
 
             return lastEntry;
@@ -363,14 +363,14 @@ public class TimeEntryService : ITimeEntryService
             var entries = await _context.TimeEntries
                 .Where(te => te.UserId == userId && te.WorkDate >= from.Date && te.WorkDate <= to.Date)
                 .OrderBy(te => te.WorkDate)
-                .ThenBy(te => te.TimestampEntry)
+                .ThenBy(te => te.Timestamp)
                 .ToListAsync();
 
             var statistics = new TimeEntryStatistics
             {
                 TotalEntries = entries.Count,
-                FirstEntry = entries.FirstOrDefault()?.TimestampEntry,
-                LastEntry = entries.LastOrDefault()?.TimestampEntry
+                FirstEntry = entries.FirstOrDefault()?.Timestamp,
+                LastEntry = entries.LastOrDefault()?.Timestamp
             };
 
             if (entries.Count == 0)
@@ -388,7 +388,7 @@ public class TimeEntryService : ITimeEntryService
 
             foreach (var dayGroup in entriesByDay)
             {
-                var dayEntries = dayGroup.OrderBy(e => e.TimestampEntry).ToList();
+                var dayEntries = dayGroup.OrderBy(e => e.Timestamp).ToList();
                 var (workMinutes, breakMinutes, isComplete) = CalculateDayWorkTime(dayEntries);
                 
                 totalWorkMinutes += workMinutes;
@@ -449,36 +449,36 @@ public class TimeEntryService : ITimeEntryService
             switch (entry.EntryType)
             {
                 case "start":
-                    workStart = entry.TimestampEntry;
+                    workStart = entry.Timestamp;
                     break;
 
                 case "pause_start":
                     if (workStart.HasValue)
                     {
-                        workMinutes += (int)(entry.TimestampEntry - workStart.Value).TotalMinutes;
+                        workMinutes += (int)(entry.Timestamp - workStart.Value).TotalMinutes;
                         workStart = null;
                     }
-                    breakStart = entry.TimestampEntry;
+                    breakStart = entry.Timestamp;
                     break;
 
                 case "pause_end":
                     if (breakStart.HasValue)
                     {
-                        breakMinutes += (int)(entry.TimestampEntry - breakStart.Value).TotalMinutes;
+                        breakMinutes += (int)(entry.Timestamp - breakStart.Value).TotalMinutes;
                         breakStart = null;
                     }
-                    workStart = entry.TimestampEntry;
+                    workStart = entry.Timestamp;
                     break;
 
                 case "end":
                     if (workStart.HasValue)
                     {
-                        workMinutes += (int)(entry.TimestampEntry - workStart.Value).TotalMinutes;
+                        workMinutes += (int)(entry.Timestamp - workStart.Value).TotalMinutes;
                         workStart = null;
                     }
                     if (breakStart.HasValue)
                     {
-                        breakMinutes += (int)(entry.TimestampEntry - breakStart.Value).TotalMinutes;
+                        breakMinutes += (int)(entry.Timestamp - breakStart.Value).TotalMinutes;
                         breakStart = null;
                     }
                     isComplete = true;

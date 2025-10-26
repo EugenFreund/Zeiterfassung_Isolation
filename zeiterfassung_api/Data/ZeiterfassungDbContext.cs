@@ -36,22 +36,25 @@ public class ZeiterfassungDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(36);
                 
-            entity.Property(e => e.Vorname)
+            entity.Property(e => e.FirstName)
                 .IsRequired()
-                .HasMaxLength(100);
+                .HasMaxLength(100)
+                .HasColumnName("FirstName");
                 
-            entity.Property(e => e.Nachname)
+            entity.Property(e => e.LastName)
                 .IsRequired()
-                .HasMaxLength(100);
+                .HasMaxLength(100)
+                .HasColumnName("LastName");
                 
             entity.Property(e => e.PasswordHash)
                 .IsRequired()
                 .HasMaxLength(255);
                 
-            entity.Property(e => e.Rolle)
+            entity.Property(e => e.Role)
                 .IsRequired()
                 .HasMaxLength(20)
-                .HasDefaultValue("user");
+                .HasDefaultValue("user")
+                .HasColumnName("Role");
                 
             entity.Property(e => e.IsActivated)
                 .HasDefaultValue(false);
@@ -70,12 +73,12 @@ public class ZeiterfassungDbContext : DbContext
             entity.Property(e => e.LastLogin);
             
             // Indexes
-            entity.HasIndex(e => new { e.Vorname, e.Nachname })
+            entity.HasIndex(e => new { e.FirstName, e.LastName })
                 .IsUnique()
-                .HasDatabaseName("IX_Users_VornameNachname");
+                .HasDatabaseName("IX_Users_FirstNameLastName");
                 
-            entity.HasIndex(e => e.Rolle)
-                .HasDatabaseName("IX_Users_Rolle");
+            entity.HasIndex(e => e.Role)
+                .HasDatabaseName("IX_Users_Role");
             
             // Table Name
             entity.ToTable("Users");
@@ -102,8 +105,9 @@ public class ZeiterfassungDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(20);
                 
-            entity.Property(e => e.TimestampEntry)
-                .IsRequired();
+            entity.Property(e => e.Timestamp)
+                .IsRequired()
+                .HasColumnName("Timestamp");
                 
             entity.Property(e => e.WorkDate)
                 .IsRequired();

@@ -153,8 +153,8 @@ public class UserCheckResponse
     [JsonPropertyName("needsLogin")]
     public bool NeedsLogin { get; set; }
     
-    [JsonPropertyName("rolle")]
-    public string? Rolle { get; set; }
+    [JsonPropertyName("role")]
+    public string? Role { get; set; }
     
     [JsonPropertyName("isAdmin")]
     public bool IsAdmin { get; set; }
@@ -174,14 +174,14 @@ public class LoginResponse
     [JsonPropertyName("userId")]
     public string? UserId { get; set; }
     
-    [JsonPropertyName("vorname")]
-    public string? Vorname { get; set; }
+    [JsonPropertyName("firstName")]
+    public string? FirstName { get; set; }
     
-    [JsonPropertyName("nachname")]
-    public string? Nachname { get; set; }
+    [JsonPropertyName("lastName")]
+    public string? LastName { get; set; }
     
-    [JsonPropertyName("rolle")]
-    public string? Rolle { get; set; }
+    [JsonPropertyName("role")]
+    public string? Role { get; set; }
     
     [JsonPropertyName("isAdmin")]
     public bool IsAdmin { get; set; }

@@ -5,8 +5,10 @@ import '../models/admin_user_response.dart';
 import '../models/admin_dashboard_response.dart';
 import '../models/create_user_request_new.dart';
 import '../models/create_user_response_new.dart';
+import '../models/update_user_request.dart';
 import '../models/reset_password_response_new.dart';
-import '../models/time_entry_response_new.dart';
+import '../models/admin_time_entries_response.dart';
+import '../models/time_entry_statistics.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 import '../models/api_exception.dart';
@@ -171,13 +173,7 @@ class AdminService {
 
   /// Aktualisiert Benutzerdaten (nur für Admins)
   /// Implementiert PUT /api/v1/admin/users/{id}
-  Future<AdminUserResponse> updateUser(String userId, {
-    String? firstName,
-    String? lastName,
-    String? email,
-    String? role,
-    bool? isActivated,
-  }) async {
+  Future<AdminUserResponse> updateUser(String userId, UpdateUserRequest request) async {
     try {
       _logger.d('AdminService.updateUser() - Aktualisiere Benutzer: $userId');
       
@@ -188,34 +184,19 @@ class AdminService {
         );
       }
       
-      // Update-Daten zusammenstellen (nur geänderte Felder)
-      final updateData = <String, dynamic>{};
-      if (firstName != null && firstName.trim().isNotEmpty) {
-        updateData['vorname'] = firstName.trim();
-      }
-      if (lastName != null && lastName.trim().isNotEmpty) {
-        updateData['nachname'] = lastName.trim();
-      }
-      if (email != null && email.trim().isNotEmpty) {
-        updateData['email'] = email.trim().toLowerCase();
-      }
-      if (role != null && role.trim().isNotEmpty) {
-        updateData['rolle'] = role.toLowerCase();
-      }
-      if (isActivated != null) {
-        updateData['isActivated'] = isActivated;
-      }
-      
-      if (updateData.isEmpty) {
+      // Validierung vor API-Call
+      if (!request.isValid()) {
+        final errors = request.getValidationErrors();
+        _logger.w('AdminService.updateUser() - Validierungsfehler: $errors');
         throw AuthException(
           AuthErrorType.invalidCredentials,
-          'Mindestens ein Feld muss für die Aktualisierung angegeben werden',
+          'Validierungsfehler: ${errors.join(', ')}',
         );
       }
       
       final response = await _apiClient.put<AdminUserResponse>(
         ApiEndpoints.adminUserById(userId),
-        data: updateData,
+        data: request.toJson(),
         responseType: AdminUserResponse.fromJson,
       );
       
@@ -399,8 +380,8 @@ class AdminService {
   }
 
   /// Ruft Benutzerstatistiken ab (nur für Admins)
-  /// Implementiert GET /api/v1/admin/users/{id}/statistics
-  Future<Map<String, dynamic>> getUserStatistics(String userId) async {
+  /// Implementiert GET /api/v1/admin/users/{userId}/statistics
+  Future<TimeEntryStatistics> getUserStatistics(String userId, DateTime startDate, DateTime endDate) async {
     try {
       _logger.d('AdminService.getUserStatistics() - Lade Statistiken für Benutzer: $userId');
       
@@ -411,9 +392,15 @@ class AdminService {
         );
       }
       
-      final response = await _apiClient.get<Map<String, dynamic>>(
+      final queryParameters = <String, String>{
+        'startDate': startDate.toIso8601String(),
+        'endDate': endDate.toIso8601String(),
+      };
+      
+      final response = await _apiClient.get<TimeEntryStatistics>(
         '${ApiEndpoints.adminUserById(userId)}/statistics',
-        responseType: (json) => json,
+        queryParameters: queryParameters,
+        responseType: TimeEntryStatistics.fromJson,
       );
       
       _logger.i('AdminService.getUserStatistics() - Benutzerstatistiken geladen für: $userId');
@@ -442,57 +429,43 @@ class AdminService {
 
   /// Ruft alle Zeiterfassungseinträge ab (nur für Admins)
   /// Implementiert GET /api/v1/admin/timeentries mit Filterung und Pagination
-  Future<List<TimeEntryResponseNew>> getAllTimeEntries({
+  Future<AdminTimeEntriesResponse> getAllTimeEntries({
+    String? userId,
     DateTime? startDate,
     DateTime? endDate,
-    String? userId,
-    int? limit,
-    int? offset,
+    String? entryType,
+    int page = 1,
+    int pageSize = 50,
   }) async {
     try {
-      _logger.d('AdminService.getAllTimeEntries() - Lade alle Zeiterfassungseinträge');
+      _logger.d('AdminService.getAllTimeEntries() - Lade alle Zeiterfassungseinträge (Seite $page)');
       
       // Query-Parameter zusammenstellen
-      final queryParameters = <String, dynamic>{};
+      final queryParameters = <String, String>{};
       
+      if (userId != null && userId.trim().isNotEmpty) {
+        queryParameters['userId'] = userId.trim();
+      }
       if (startDate != null) {
         queryParameters['startDate'] = startDate.toIso8601String();
       }
       if (endDate != null) {
         queryParameters['endDate'] = endDate.toIso8601String();
       }
-      if (userId != null && userId.trim().isNotEmpty) {
-        queryParameters['userId'] = userId.trim();
+      if (entryType != null && entryType.trim().isNotEmpty) {
+        queryParameters['entryType'] = entryType.trim();
       }
-      if (limit != null && limit > 0) {
-        queryParameters['limit'] = limit.toString();
-      }
-      if (offset != null && offset >= 0) {
-        queryParameters['offset'] = offset.toString();
-      }
+      queryParameters['page'] = page.toString();
+      queryParameters['pageSize'] = pageSize.toString();
       
-      final response = await _apiClient.get<Map<String, dynamic>>(
-        'admin/timeentries',
-        queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
-        responseType: (json) => json,
+      final response = await _apiClient.get<AdminTimeEntriesResponse>(
+        '/admin/timeentries',
+        queryParameters: queryParameters,
+        responseType: AdminTimeEntriesResponse.fromJson,
       );
       
-      // Parse the response to extract time entries list
-      final List<dynamic> entriesList;
-      if (response.containsKey('data') && response['data'] is List) {
-        entriesList = response['data'] as List<dynamic>;
-      } else if (response.containsKey('timeEntries') && response['timeEntries'] is List) {
-        entriesList = response['timeEntries'] as List<dynamic>;
-      } else {
-        throw Exception('Unerwartetes Response-Format für Zeiterfassungseinträge');
-      }
-      
-      final timeEntries = entriesList
-          .map((entryJson) => TimeEntryResponseNew.fromJson(entryJson as Map<String, dynamic>))
-          .toList();
-      
-      _logger.i('AdminService.getAllTimeEntries() - ${timeEntries.length} Zeiterfassungseinträge geladen');
-      return timeEntries;
+      _logger.i('AdminService.getAllTimeEntries() - ${response.timeEntries.length} Zeiterfassungseinträge geladen (Seite $page von ${response.totalPages})');
+      return response;
       
     } catch (e) {
       _logger.e('AdminService.getAllTimeEntries() - Fehler beim Laden der Zeiterfassungseinträge: $e');
@@ -509,7 +482,7 @@ class AdminService {
   }
 
   /// Convenience-Methode: Ruft Zeiterfassungseinträge für heute ab
-  Future<List<TimeEntryResponseNew>> getTodaysTimeEntries() async {
+  Future<AdminTimeEntriesResponse> getTodaysTimeEntries({int page = 1, int pageSize = 50}) async {
     final today = DateTime.now();
     final startOfDay = DateTime(today.year, today.month, today.day);
     final endOfDay = DateTime(today.year, today.month, today.day, 23, 59, 59);
@@ -517,11 +490,13 @@ class AdminService {
     return getAllTimeEntries(
       startDate: startOfDay,
       endDate: endOfDay,
+      page: page,
+      pageSize: pageSize,
     );
   }
 
   /// Convenience-Methode: Ruft Zeiterfassungseinträge für diese Woche ab
-  Future<List<TimeEntryResponseNew>> getThisWeeksTimeEntries() async {
+  Future<AdminTimeEntriesResponse> getThisWeeksTimeEntries({int page = 1, int pageSize = 50}) async {
     final now = DateTime.now();
     final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
     final startOfWeekDay = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
@@ -530,11 +505,13 @@ class AdminService {
     return getAllTimeEntries(
       startDate: startOfWeekDay,
       endDate: endOfWeek,
+      page: page,
+      pageSize: pageSize,
     );
   }
 
   /// Convenience-Methode: Ruft Zeiterfassungseinträge für diesen Monat ab
-  Future<List<TimeEntryResponseNew>> getThisMonthsTimeEntries() async {
+  Future<AdminTimeEntriesResponse> getThisMonthsTimeEntries({int page = 1, int pageSize = 50}) async {
     final now = DateTime.now();
     final startOfMonth = DateTime(now.year, now.month, 1);
     final endOfMonth = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
@@ -542,16 +519,19 @@ class AdminService {
     return getAllTimeEntries(
       startDate: startOfMonth,
       endDate: endOfMonth,
+      page: page,
+      pageSize: pageSize,
     );
   }
 
   /// Ruft Zeiterfassungseinträge für einen spezifischen Benutzer ab
-  Future<List<TimeEntryResponseNew>> getTimeEntriesForUser(
+  Future<AdminTimeEntriesResponse> getTimeEntriesForUser(
     String userId, {
     DateTime? startDate,
     DateTime? endDate,
-    int? limit,
-    int? offset,
+    String? entryType,
+    int page = 1,
+    int pageSize = 50,
   }) async {
     if (userId.trim().isEmpty) {
       throw AuthException(
@@ -564,8 +544,9 @@ class AdminService {
       userId: userId,
       startDate: startDate,
       endDate: endDate,
-      limit: limit,
-      offset: offset,
+      entryType: entryType,
+      page: page,
+      pageSize: pageSize,
     );
   }
 

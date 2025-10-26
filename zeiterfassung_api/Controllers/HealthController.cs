@@ -10,7 +10,6 @@ namespace ZeiterfassungApi.Controllers;
 [ApiController]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Asp.Versioning.ApiVersion("1.0")]
-[Asp.Versioning.ApiVersion("2.0")]
 public class HealthController : ControllerBase
 {
     private readonly HealthCheckService _healthCheckService;

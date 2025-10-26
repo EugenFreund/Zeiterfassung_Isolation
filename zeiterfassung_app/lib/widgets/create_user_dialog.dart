@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/create_user_request.dart';
 import '../models/create_user_response.dart';
 
@@ -143,7 +144,7 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
               
               // Rolle Dropdown
               DropdownButtonFormField<String>(
-                value: _selectedRole,
+                initialValue: _selectedRole,
                 decoration: const InputDecoration(
                   labelText: 'Rolle *',
                   prefixIcon: Icon(Icons.admin_panel_settings),
@@ -371,9 +372,20 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
                         const SizedBox(width: 8),
                         const Text('Temporäres Passwort: '),
                         Expanded(
-                          child: SelectableText(
-                            response.temporaryPassword ?? '',
-                            style: const TextStyle(fontFamily: 'monospace'),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: SelectableText(
+                              response.temporaryPassword ?? '',
+                              style: const TextStyle(
+                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -408,6 +420,23 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
             ],
           ),
           actions: [
+            TextButton(
+              onPressed: () async {
+                // Kopiere temporäres Passwort in Zwischenablage
+                if (response.temporaryPassword != null) {
+                  await Clipboard.setData(ClipboardData(text: response.temporaryPassword!));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Temporäres Passwort in Zwischenablage kopiert'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Passwort kopieren'),
+            ),
             ElevatedButton(
               onPressed: () {
                 // Schließe beide Dialoge
