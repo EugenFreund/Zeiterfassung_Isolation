@@ -22,8 +22,8 @@ class CreateUserDialog extends StatefulWidget {
 
 class _CreateUserDialogState extends State<CreateUserDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _vornameController = TextEditingController();
-  final _nachnameController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   
   String _selectedRole = 'user';
   bool _isLoading = false;
@@ -33,8 +33,8 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
 
   @override
   void dispose() {
-    _vornameController.dispose();
-    _nachnameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     super.dispose();
   }
 
@@ -88,7 +88,7 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
               
               // Vorname Feld
               TextFormField(
-                controller: _vornameController,
+                controller: _firstNameController,
                 decoration: const InputDecoration(
                   labelText: 'Vorname *',
                   hintText: 'Geben Sie den Vornamen ein',
@@ -116,7 +116,7 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
               
               // Nachname Feld
               TextFormField(
-                controller: _nachnameController,
+                controller: _lastNameController,
                 decoration: const InputDecoration(
                   labelText: 'Nachname *',
                   hintText: 'Geben Sie den Nachnamen ein',
@@ -280,9 +280,9 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
       // Erstelle Request-Objekt
       // TODO: AdminId sollte vom aktuellen Benutzer kommen
       final request = CreateUserRequest(
-        vorname: _vornameController.text.trim(),
-        nachname: _nachnameController.text.trim(),
-        rolle: _selectedRole,
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
+        role: _selectedRole,
         adminId: 'current-admin-id', // Placeholder
       );
 
@@ -330,7 +330,7 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Der Benutzer ${_vornameController.text.trim()} ${_nachnameController.text.trim()} wurde erfolgreich angelegt.',
+                'Der Benutzer ${_firstNameController.text.trim()} ${_lastNameController.text.trim()} wurde erfolgreich angelegt.',
                 style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 16),

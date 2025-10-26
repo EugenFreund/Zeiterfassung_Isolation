@@ -83,10 +83,10 @@ class AdminService {
       
       // Request-Objekt erstellen und validieren
       final request = CreateUserRequestNew(
-        vorname: firstName,
-        nachname: lastName,
+        firstName: firstName,
+        lastName: lastName,
         email: email,
-        rolle: role,
+        role: role,
         isActivated: isActivated,
       );
       

@@ -242,10 +242,6 @@ public class AuthService : IAuthService
             {
                 new(JwtRegisteredClaimNames.Sub, user.Id),
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-                new(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
-                new(JwtRegisteredClaimNames.Exp, DateTimeOffset.UtcNow.AddMinutes(_jwtSettings.ExpirationInMinutes).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
-                new(JwtRegisteredClaimNames.Iss, _jwtSettings.Issuer),
-                new(JwtRegisteredClaimNames.Aud, _jwtSettings.Audience),
                 
                 new(ClaimTypes.NameIdentifier, user.Id),
                 new(ClaimTypes.Name, user.FullName),
@@ -257,7 +253,6 @@ public class AuthService : IAuthService
                 new("first_name", user.FirstName),
                 new("last_name", user.LastName),
                 new("full_name", user.FullName),
-                new("role", user.Role),
                 new("is_admin", user.IsAdmin.ToString().ToLower()),
                 new("is_activated", user.IsActivated.ToString().ToLower()),
                 new("created_at", user.CreatedAt.ToString("O")),

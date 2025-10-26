@@ -6,7 +6,8 @@ class UserProfile {
   final String firstName;
   final String lastName;
   final String? email;
-  final String rolle; // Benutzerrolle: 'admin' oder 'user'
+  final String role; // Benutzerrolle: 'admin' oder 'user'
+  final bool isAdmin; // Admin-Flag aus der API-Response
   final DateTime createdAt;
 
   UserProfile({
@@ -14,7 +15,8 @@ class UserProfile {
     required this.firstName,
     required this.lastName,
     this.email,
-    this.rolle = 'user', // Standardrolle ist 'user'
+    this.role = 'user', // Standardrolle ist 'user'
+    this.isAdmin = false, // Standard: kein Admin
     required this.createdAt,
   });
 
@@ -32,7 +34,8 @@ class UserProfile {
       'firstName': firstName,
       'lastName': lastName,
       'email': email,
-      'rolle': rolle,
+      'role': role,
+      'isAdmin': isAdmin,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -59,7 +62,8 @@ class UserProfile {
       firstName: json['firstName'] as String,
       lastName: json['lastName'] as String,
       email: json['email'] as String?,
-      rolle: json['rolle'] as String? ?? 'user', // Standardrolle wenn nicht vorhanden
+      role: json['role'] as String? ?? 'user', // Standardrolle wenn nicht vorhanden
+      isAdmin: json['isAdmin'] as bool? ?? false, // Standard: kein Admin
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
   }
@@ -70,7 +74,8 @@ class UserProfile {
     String? firstName,
     String? lastName,
     String? email,
-    String? rolle,
+    String? role,
+    bool? isAdmin,
     DateTime? createdAt,
   }) {
     return UserProfile(
@@ -78,14 +83,15 @@ class UserProfile {
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       email: email ?? this.email,
-      rolle: rolle ?? this.rolle,
+      role: role ?? this.role,
+      isAdmin: isAdmin ?? this.isAdmin,
       createdAt: createdAt ?? this.createdAt,
     );
   }
 
   @override
   String toString() {
-    return 'UserProfile(userId: $userId, firstName: $firstName, lastName: $lastName, email: $email, rolle: $rolle)';
+    return 'UserProfile(userId: $userId, firstName: $firstName, lastName: $lastName, email: $email, role: $role, isAdmin: $isAdmin)';
   }
 
   @override
@@ -96,12 +102,13 @@ class UserProfile {
         other.firstName == firstName &&
         other.lastName == lastName &&
         other.email == email &&
-        other.rolle == rolle &&
+        other.role == role &&
+        other.isAdmin == isAdmin &&
         other.createdAt == createdAt;
   }
 
   @override
   int get hashCode {
-    return Object.hash(userId, firstName, lastName, email, rolle, createdAt);
+    return Object.hash(userId, firstName, lastName, email, role, isAdmin, createdAt);
   }
 }

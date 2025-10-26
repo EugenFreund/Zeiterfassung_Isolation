@@ -1,49 +1,50 @@
-/// Model für Admin-Benutzerverwaltung
+/// Model für Admin-Benutzer
 /// 
 /// Repräsentiert einen Benutzer in der Admin-Übersicht mit allen
 /// relevanten Informationen für die Verwaltung
 class AdminUser {
   final String id;
-  final String vorname;
-  final String nachname;
-  final String rolle;
+  final String firstName;
+  final String lastName;
+  final String role;
   final bool isActivated;
   final DateTime? lastLogin;
 
   AdminUser({
     required this.id,
-    required this.vorname,
-    required this.nachname,
-    required this.rolle,
+    required this.firstName,
+    required this.lastName,
+    required this.role,
     required this.isActivated,
     this.lastLogin,
   });
 
   /// Vollständiger Name des Benutzers
-  String get fullName => '$vorname $nachname';
+  String get fullName => '$firstName $lastName';
 
   /// Prüft ob der Benutzer ein Administrator ist
-  bool get isAdmin => rolle.toLowerCase() == 'admin';
+  bool get isAdmin => role.toLowerCase() == 'admin';
 
   /// Prüft ob der Benutzer ein normaler Benutzer ist
-  bool get isUser => rolle.toLowerCase() == 'user';
+  bool get isUser => role.toLowerCase() == 'user';
 
   /// Gibt eine benutzerfreundliche Darstellung der Rolle zurück
   String get roleDisplayName {
-    switch (rolle.toLowerCase()) {
+    switch (role.toLowerCase()) {
       case 'admin':
         return 'Administrator';
       case 'user':
         return 'Benutzer';
       default:
-        return rolle;
+        return role;
     }
   }
 
   /// Gibt den Status als benutzerfreundlichen Text zurück
-  String get statusDisplayName {
-    return isActivated ? 'Aktiviert' : 'Deaktiviert';
-  }
+  String get statusDisplayName => isActivated ? 'Aktiv' : 'Deaktiviert';
+
+  /// Status-Icon für die Anzeige
+  String get statusIcon => isActivated ? '🟢' : '🔴';
 
   /// Prüft ob der Benutzer kürzlich aktiv war (innerhalb der letzten 30 Tage)
   bool get isRecentlyActive {
@@ -52,38 +53,44 @@ class AdminUser {
     return lastLogin!.isAfter(thirtyDaysAgo);
   }
 
+  /// Formatiertes letztes Login-Datum
+  String get formattedLastLogin {
+    if (lastLogin == null) return 'Nie';
+    return '${lastLogin!.day.toString().padLeft(2, '0')}.${lastLogin!.month.toString().padLeft(2, '0')}.${lastLogin!.year} ${lastLogin!.hour.toString().padLeft(2, '0')}:${lastLogin!.minute.toString().padLeft(2, '0')}';
+  }
+
   /// Erstellt ein AdminUser aus JSON (API Response)
   factory AdminUser.fromJson(Map<String, dynamic> json) {
     // Validierung der Pflichtfelder
     if (json['id'] == null || json['id'].toString().isEmpty) {
       throw ArgumentError('id ist erforderlich');
     }
-    if (json['vorname'] == null || json['vorname'].toString().isEmpty) {
-      throw ArgumentError('vorname ist erforderlich');
+    if (json['firstName'] == null || json['firstName'].toString().isEmpty) {
+      throw ArgumentError('firstName ist erforderlich');
     }
-    if (json['nachname'] == null || json['nachname'].toString().isEmpty) {
-      throw ArgumentError('nachname ist erforderlich');
+    if (json['lastName'] == null || json['lastName'].toString().isEmpty) {
+      throw ArgumentError('lastName ist erforderlich');
     }
 
     return AdminUser(
       id: json['id'] as String,
-      vorname: json['vorname'] as String,
-      nachname: json['nachname'] as String,
-      rolle: json['rolle'] as String? ?? 'user', // Standardrolle wenn nicht vorhanden
-      isActivated: json['isActivated'] as bool? ?? true, // Standard aktiviert
-      lastLogin: json['lastLogin'] != null 
+      firstName: json['firstName'] as String,
+      lastName: json['lastName'] as String,
+      role: json['role'] as String? ?? 'user',
+      isActivated: json['isActivated'] as bool? ?? true,
+      lastLogin: json['lastLogin'] != null
           ? DateTime.parse(json['lastLogin'] as String)
           : null,
     );
   }
 
-  /// Konvertiert AdminUser zu JSON
+  /// Konvertiert zu JSON
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'vorname': vorname,
-      'nachname': nachname,
-      'rolle': rolle,
+      'firstName': firstName,
+      'lastName': lastName,
+      'role': role,
       'isActivated': isActivated,
       'lastLogin': lastLogin?.toIso8601String(),
     };
@@ -92,17 +99,17 @@ class AdminUser {
   /// Erstellt eine Kopie mit geänderten Werten
   AdminUser copyWith({
     String? id,
-    String? vorname,
-    String? nachname,
-    String? rolle,
+    String? firstName,
+    String? lastName,
+    String? role,
     bool? isActivated,
     DateTime? lastLogin,
   }) {
     return AdminUser(
       id: id ?? this.id,
-      vorname: vorname ?? this.vorname,
-      nachname: nachname ?? this.nachname,
-      rolle: rolle ?? this.rolle,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      role: role ?? this.role,
       isActivated: isActivated ?? this.isActivated,
       lastLogin: lastLogin ?? this.lastLogin,
     );
@@ -110,7 +117,7 @@ class AdminUser {
 
   @override
   String toString() {
-    return 'AdminUser(id: $id, fullName: $fullName, rolle: $rolle, isActivated: $isActivated)';
+    return 'AdminUser(id: $id, fullName: $fullName, role: $role, isActivated: $isActivated)';
   }
 
   @override
@@ -118,15 +125,15 @@ class AdminUser {
     if (identical(this, other)) return true;
     return other is AdminUser &&
         other.id == id &&
-        other.vorname == vorname &&
-        other.nachname == nachname &&
-        other.rolle == rolle &&
+        other.firstName == firstName &&
+        other.lastName == lastName &&
+        other.role == role &&
         other.isActivated == isActivated &&
         other.lastLogin == lastLogin;
   }
 
   @override
   int get hashCode {
-    return Object.hash(id, vorname, nachname, rolle, isActivated, lastLogin);
+    return Object.hash(id, firstName, lastName, role, isActivated, lastLogin);
   }
 }

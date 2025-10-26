@@ -52,10 +52,30 @@ class TokenManager implements Disposable {
       // Benutzer-Daten aus JWT-Payload extrahieren
       final userData = <String, dynamic>{};
       if (payload.containsKey('sub')) userData['userId'] = payload['sub'];
-      if (payload.containsKey('vorname')) userData['vorname'] = payload['vorname'];
-      if (payload.containsKey('nachname')) userData['nachname'] = payload['nachname'];
-      if (payload.containsKey('rolle')) userData['rolle'] = payload['rolle'];
-      if (payload.containsKey('isAdmin')) userData['isAdmin'] = payload['isAdmin'];
+      if (payload.containsKey('given_name')) userData['firstName'] = payload['given_name'];
+      if (payload.containsKey('family_name')) userData['lastName'] = payload['family_name'];
+      if (payload.containsKey('first_name')) userData['firstName'] = payload['first_name'];
+      if (payload.containsKey('last_name')) userData['lastName'] = payload['last_name'];
+      
+      // Rolle extrahieren (kann Array oder String sein)
+      if (payload.containsKey('role')) {
+        final roleValue = payload['role'];
+        if (roleValue is List && roleValue.isNotEmpty) {
+          userData['role'] = roleValue.first.toString();
+        } else if (roleValue is String) {
+          userData['role'] = roleValue;
+        }
+      }
+      
+      // isAdmin extrahieren (kann String oder bool sein)
+      if (payload.containsKey('is_admin')) {
+        final adminValue = payload['is_admin'];
+        if (adminValue is bool) {
+          userData['isAdmin'] = adminValue;
+        } else if (adminValue is String) {
+          userData['isAdmin'] = adminValue.toLowerCase() == 'true';
+        }
+      }
       
       // Token und Metadaten sicher speichern
       await _secureStorage.write(key: _tokenKey, value: token);
@@ -217,12 +237,35 @@ class TokenManager implements Disposable {
       }
       
       final payload = validationResult.payload!;
+      
+      // Rolle aus JWT-Token extrahieren (kann Array oder String sein)
+      String? rolle;
+      if (payload.containsKey('role')) {
+        final roleValue = payload['role'];
+        if (roleValue is List && roleValue.isNotEmpty) {
+          rolle = roleValue.first.toString();
+        } else if (roleValue is String) {
+          rolle = roleValue;
+        }
+      }
+      
+      // isAdmin aus JWT-Token extrahieren (kann String oder bool sein)
+      bool isAdmin = false;
+      if (payload.containsKey('is_admin')) {
+        final adminValue = payload['is_admin'];
+        if (adminValue is bool) {
+          isAdmin = adminValue;
+        } else if (adminValue is String) {
+          isAdmin = adminValue.toLowerCase() == 'true';
+        }
+      }
+      
       return UserClaims(
         userId: payload['sub'] as String,
-        vorname: payload['vorname'] as String?,
-        nachname: payload['nachname'] as String?,
-        rolle: payload['rolle'] as String?,
-        isAdmin: payload['isAdmin'] as bool? ?? false,
+        firstName: payload['given_name'] as String? ?? payload['first_name'] as String?,
+        lastName: payload['family_name'] as String? ?? payload['last_name'] as String?,
+        role: rolle,
+        isAdmin: isAdmin,
         expiry: payload.containsKey('exp') 
             ? DateTime.fromMillisecondsSinceEpoch((payload['exp'] as int) * 1000)
             : null,
@@ -433,17 +476,17 @@ class TokenValidationResult {
 /// Benutzer-Claims aus JWT-Token
 class UserClaims {
   final String userId;
-  final String? vorname;
-  final String? nachname;
-  final String? rolle;
+  final String? firstName;
+  final String? lastName;
+  final String? role;
   final bool isAdmin;
   final DateTime? expiry;
 
   const UserClaims({
     required this.userId,
-    this.vorname,
-    this.nachname,
-    this.rolle,
+    this.firstName,
+    this.lastName,
+    this.role,
     required this.isAdmin,
     this.expiry,
   });
@@ -451,19 +494,19 @@ class UserClaims {
   /// Vollständiger Name des Benutzers
   String get fullName {
     final parts = <String>[];
-    if (vorname?.isNotEmpty == true) parts.add(vorname!);
-    if (nachname?.isNotEmpty == true) parts.add(nachname!);
+    if (firstName?.isNotEmpty == true) parts.add(firstName!);
+    if (lastName?.isNotEmpty == true) parts.add(lastName!);
     return parts.isEmpty ? 'Unbekannt' : parts.join(' ');
   }
 
   /// Prüft ob der Benutzer eine bestimmte Rolle hat
   bool hasRole(String role) {
-    return rolle?.toLowerCase() == role.toLowerCase();
+    return this.role?.toLowerCase() == role.toLowerCase();
   }
 
   @override
   String toString() {
-    return 'UserClaims(userId: $userId, name: $fullName, rolle: $rolle, isAdmin: $isAdmin)';
+    return 'UserClaims(userId: $userId, name: $fullName, role: $role, isAdmin: $isAdmin)';
   }
 }
 

@@ -3,24 +3,24 @@
 /// Enthält alle notwendigen Daten für die Benutzer-Erstellung
 /// über die Admin-API
 class CreateUserRequest {
-  final String vorname;
-  final String nachname;
-  final String rolle;
+  final String firstName;
+  final String lastName;
+  final String role;
   final String adminId;
 
   const CreateUserRequest({
-    required this.vorname,
-    required this.nachname,
-    required this.rolle,
+    required this.firstName,
+    required this.lastName,
+    required this.role,
     required this.adminId,
   });
 
   /// Erstellt CreateUserRequest aus JSON-Daten
   factory CreateUserRequest.fromJson(Map<String, dynamic> json) {
     return CreateUserRequest(
-      vorname: json['vorname'] as String? ?? '',
-      nachname: json['nachname'] as String? ?? '',
-      rolle: json['rolle'] as String? ?? 'user',
+      firstName: json['firstName'] as String? ?? '',
+      lastName: json['lastName'] as String? ?? '',
+      role: json['role'] as String? ?? 'user',
       adminId: json['adminId'] as String? ?? '',
     );
   }
@@ -28,42 +28,38 @@ class CreateUserRequest {
   /// Konvertiert CreateUserRequest zu JSON
   Map<String, dynamic> toJson() {
     return {
-      'vorname': vorname,
-      'nachname': nachname,
-      'rolle': rolle,
+      'firstName': firstName,
+      'lastName': lastName,
+      'role': role,
       'adminId': adminId,
     };
   }
 
   /// Validiert die Request-Daten
   bool isValid() {
-    return vorname.trim().isNotEmpty &&
-           nachname.trim().isNotEmpty &&
-           rolle.trim().isNotEmpty &&
-           adminId.trim().isNotEmpty &&
-           ['admin', 'user'].contains(rolle);
+    return getValidationErrors().isEmpty;
   }
 
   /// Gibt eine Liste der Validierungsfehler zurück
   List<String> getValidationErrors() {
     final errors = <String>[];
 
-    if (vorname.trim().isEmpty) {
+    if (firstName.trim().isEmpty) {
       errors.add('Vorname ist erforderlich');
     }
 
-    if (nachname.trim().isEmpty) {
+    if (lastName.trim().isEmpty) {
       errors.add('Nachname ist erforderlich');
-    }
-
-    if (rolle.trim().isEmpty) {
-      errors.add('Rolle ist erforderlich');
-    } else if (!['admin', 'user'].contains(rolle)) {
-      errors.add('Ungültige Rolle: $rolle');
     }
 
     if (adminId.trim().isEmpty) {
       errors.add('Admin-ID ist erforderlich');
+    }
+
+    if (role.trim().isEmpty) {
+      errors.add('Rolle ist erforderlich');
+    } else if (!['admin', 'user'].contains(role)) {
+      errors.add('Ungültige Rolle: $role');
     }
 
     return errors;
@@ -71,36 +67,36 @@ class CreateUserRequest {
 
   /// Erstellt eine Kopie mit geänderten Werten
   CreateUserRequest copyWith({
-    String? vorname,
-    String? nachname,
-    String? rolle,
+    String? firstName,
+    String? lastName,
+    String? role,
     String? adminId,
   }) {
     return CreateUserRequest(
-      vorname: vorname ?? this.vorname,
-      nachname: nachname ?? this.nachname,
-      rolle: rolle ?? this.rolle,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      role: role ?? this.role,
       adminId: adminId ?? this.adminId,
     );
   }
 
   @override
   String toString() {
-    return 'CreateUserRequest(vorname: $vorname, nachname: $nachname, rolle: $rolle, adminId: $adminId)';
+    return 'CreateUserRequest(firstName: $firstName, lastName: $lastName, role: $role, adminId: $adminId)';
   }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is CreateUserRequest &&
-           other.vorname == vorname &&
-           other.nachname == nachname &&
-           other.rolle == rolle &&
-           other.adminId == adminId;
+        other.firstName == firstName &&
+        other.lastName == lastName &&
+        other.role == role &&
+        other.adminId == adminId;
   }
 
   @override
   int get hashCode {
-    return Object.hash(vorname, nachname, rolle, adminId);
+    return Object.hash(firstName, lastName, role, adminId);
   }
 }

@@ -400,7 +400,7 @@ public class AdminController : ControllerBase
             var users = await _userService.GetAllUsersAsync();
             var usersList = users.ToList();
             
-            var today = DateTime.Today;
+            var today = DateTime.UtcNow.Date;
             var todayTimeEntries = await _timeEntryService.GetAllTimeEntriesAsync(today, today.AddDays(1));
             var allTimeEntries = await _timeEntryService.GetAllTimeEntriesAsync();
 

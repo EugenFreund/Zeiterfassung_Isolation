@@ -472,7 +472,9 @@ class _DebugScreenState extends State<DebugScreen> {
       _addLog('Tests abgeschlossen: ${report.successfulTests}/${report.totalTests} erfolgreich');
     } catch (e) {
       _addLog('Tests fehlgeschlagen: $e');
-      ErrorHandler.showErrorSnackBar(context, e);
+      if (mounted) {
+        ErrorHandler.showErrorSnackBar(context, e);
+      }
     } finally {
       setState(() => _isRunningTests = false);
     }
@@ -527,23 +529,27 @@ class _DebugScreenState extends State<DebugScreen> {
 
   void _copyToClipboard(String text) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('In Zwischenablage kopiert'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('In Zwischenablage kopiert'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   void _copyLogsToClipboard() {
     if (_logOutput.isNotEmpty) {
       Clipboard.setData(ClipboardData(text: _logOutput));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Logs in Zwischenablage kopiert'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Logs in Zwischenablage kopiert'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     }
   }
 }

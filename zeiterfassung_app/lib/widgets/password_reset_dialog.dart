@@ -100,7 +100,7 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
                         radius: 16,
                         backgroundColor: user.isAdmin ? Colors.blue : Colors.green,
                         child: Text(
-                          '${user.vorname[0]}${user.nachname[0]}',
+                          '${user.firstName.isNotEmpty ? user.firstName[0] : '?'}${user.lastName.isNotEmpty ? user.lastName[0] : '?'}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -225,7 +225,7 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
                       radius: 20,
                       backgroundColor: _selectedUser!.isAdmin ? Colors.blue : Colors.green,
                       child: Text(
-                        '${_selectedUser!.vorname[0]}${_selectedUser!.nachname[0]}',
+                        '${_selectedUser!.firstName.isNotEmpty ? _selectedUser!.firstName[0] : '?'}${_selectedUser!.lastName.isNotEmpty ? _selectedUser!.lastName[0] : '?'}',
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,

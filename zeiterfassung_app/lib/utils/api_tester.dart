@@ -8,10 +8,12 @@ import '../config/environment_config.dart';
 /// Bietet Methoden zum Testen aller API-Endpoints während der Entwicklung
 class ApiTester {
   static final Logger _logger = Logger();
-  static late final Dio _dio;
+  static Dio? _dio;
 
   /// Initialisiert den API-Tester
   static void initialize() {
+    if (_dio != null) return; // Bereits initialisiert
+    
     _dio = Dio(BaseOptions(
       baseUrl: EnvironmentConfig.fullApiUrl,
       connectTimeout: const Duration(seconds: 10),
@@ -22,6 +24,12 @@ class ApiTester {
       },
     ));
     _logger.i('API-Tester initialisiert für: ${EnvironmentConfig.fullApiUrl}');
+  }
+
+  /// Gibt die Dio-Instanz zurück, initialisiert sie falls nötig
+  static Dio get dio {
+    if (_dio == null) initialize();
+    return _dio!;
   }
 
   /// Testet die Basis-Konnektivität zur API
@@ -62,7 +70,7 @@ class ApiTester {
         'initialPassword': 'test123'
       };
       
-      await _dio.post('/auth/verify', data: testData);
+      await dio.post('/auth/verify', data: testData);
       results.add(TestResult.success('Verify User Endpoint', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Verify User Endpoint', e.toString()));
@@ -76,7 +84,7 @@ class ApiTester {
         'password': 'test123'
       };
       
-      await _dio.post('/auth/login', data: testData);
+      await dio.post('/auth/login', data: testData);
       results.add(TestResult.success('Login Endpoint', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Login Endpoint', e.toString()));
@@ -90,7 +98,7 @@ class ApiTester {
         'confirmPassword': 'newPassword123'
       };
       
-      await _dio.post('/auth/set-password', data: testData);
+      await dio.post('/auth/set-password', data: testData);
       results.add(TestResult.success('Set Password Endpoint', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Set Password Endpoint', e.toString()));
@@ -113,7 +121,7 @@ class ApiTester {
         'notes': 'Test-Eintrag',
       };
       
-      await _dio.post('/timeentries', data: testData);
+      await dio.post('/timeentries', data: testData);
       results.add(TestResult.success('Create TimeEntry', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Create TimeEntry', e.toString()));
@@ -121,7 +129,7 @@ class ApiTester {
     
     // Test 2: Get TimeEntries
     try {
-      await _dio.get('/timeentries');
+      await dio.get('/timeentries');
       results.add(TestResult.success('Get TimeEntries', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Get TimeEntries', e.toString()));
@@ -129,7 +137,7 @@ class ApiTester {
     
     // Test 3: Get Last TimeEntry
     try {
-      await _dio.get('/timeentries/last');
+      await dio.get('/timeentries/last');
       results.add(TestResult.success('Get Last TimeEntry', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Get Last TimeEntry', e.toString()));
@@ -137,7 +145,7 @@ class ApiTester {
     
     // Test 4: Get Statistics
     try {
-      await _dio.get('/timeentries/statistics');
+      await dio.get('/timeentries/statistics');
       results.add(TestResult.success('Get Statistics', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Get Statistics', e.toString()));
@@ -154,7 +162,7 @@ class ApiTester {
     
     // Test 1: Get Users
     try {
-      await _dio.get('/admin/users');
+      await dio.get('/admin/users');
       results.add(TestResult.success('Get Users', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Get Users', e.toString()));
@@ -166,10 +174,10 @@ class ApiTester {
         'firstName': 'Test',
         'lastName': 'Admin',
         'email': 'test@example.com',
-        'rolle': 'user'
+        'role': 'user'
       };
       
-      await _dio.post('/admin/users', data: testData);
+      await dio.post('/admin/users', data: testData);
       results.add(TestResult.success('Create User', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Create User', e.toString()));
@@ -177,7 +185,7 @@ class ApiTester {
     
     // Test 3: Get Dashboard
     try {
-      await _dio.get('/admin/dashboard');
+      await dio.get('/admin/dashboard');
       results.add(TestResult.success('Get Dashboard', 'Erreichbar'));
     } catch (e) {
       results.add(TestResult.error('Get Dashboard', e.toString()));

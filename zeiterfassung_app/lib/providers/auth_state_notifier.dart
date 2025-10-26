@@ -99,13 +99,17 @@ class AuthStateNotifier extends ChangeNotifier {
         password,
       );
 
-      // Erstelle lokales Profil
+      // Hole Benutzer-Claims aus dem JWT-Token für korrekte Rolle
+      final userClaims = await _authService.getCurrentUserProfile();
+      
+      // Erstelle lokales Profil mit Daten aus JWT-Token
       final profile = UserProfile(
         userId: response.userId,
         firstName: firstName,
         lastName: lastName,
         email: null, // Email wird nicht von der Login-Response bereitgestellt
-        rolle: response.rolle,
+        role: userClaims?.role ?? 'user', // Rolle aus JWT-Token
+        isAdmin: userClaims?.isAdmin ?? false, // Admin-Flag aus JWT-Token
         createdAt: DateTime.now(),
       );
 
@@ -205,13 +209,24 @@ class AuthStateNotifier extends ChangeNotifier {
       // Setze Passwort über Web API
       await _authService.setPassword(_state.pendingUserId!, password, password);
 
-      // Erstelle lokales Profil
+      // Führe automatischen Login durch, um die korrekte Rolle zu erhalten
+      final loginResponse = await _authService.loginUser(
+        _state.pendingFirstName!,
+        _state.pendingLastName!,
+        password,
+      );
+
+      // Hole Benutzer-Claims aus dem JWT-Token für korrekte Rolle
+      final userClaims = await _authService.getCurrentUserProfile();
+
+      // Erstelle lokales Profil mit Daten aus JWT-Token
       final profile = UserProfile(
-        userId: _state.pendingUserId!,
+        userId: loginResponse.userId,
         firstName: _state.pendingFirstName!,
         lastName: _state.pendingLastName!,
         email: _state.pendingEmail,
-        rolle: 'user',
+        role: userClaims?.role ?? 'user', // Rolle aus JWT-Token
+        isAdmin: userClaims?.isAdmin ?? false, // Admin-Flag aus JWT-Token
         createdAt: DateTime.now(),
       );
 

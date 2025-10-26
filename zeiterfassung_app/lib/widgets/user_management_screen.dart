@@ -78,9 +78,9 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           // Konvertiere AdminUserResponse zu AdminUser
           final users = userResponses.map((response) => AdminUser(
             id: response.id,
-            vorname: response.vorname,
-            nachname: response.nachname,
-            rolle: response.rolle,
+            firstName: response.firstName,
+            lastName: response.lastName,
+            role: response.role,
             isActivated: response.isActivated,
             lastLogin: response.lastLogin,
           )).toList();
@@ -390,7 +390,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         leading: CircleAvatar(
           backgroundColor: user.isAdmin ? Colors.blue : Colors.green,
           child: Text(
-            '${user.vorname[0]}${user.nachname[0]}',
+            '${user.firstName.isNotEmpty ? user.firstName[0] : '?'}${user.lastName.isNotEmpty ? user.lastName[0] : '?'}',
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
@@ -735,10 +735,10 @@ class _UserManagementScreenState extends State<UserManagementScreen>
     try {
       final response = await RetryMechanism.executeWithRetry(
         () => _adminService.createUser(
-          firstName: request.vorname,
-          lastName: request.nachname,
+          firstName: request.firstName,
+          lastName: request.lastName,
           email: request.email,
-          role: request.rolle,
+          role: request.role,
           isActivated: request.isActivated,
         ),
         maxRetries: 2,
@@ -751,7 +751,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
               children: [
                 const Icon(Icons.check_circle, color: Colors.white),
                 const SizedBox(width: 8),
-                Text('Benutzer ${request.vorname} ${request.nachname} erfolgreich angelegt'),
+                Text('Benutzer ${request.firstName} ${request.lastName} erfolgreich angelegt'),
               ],
             ),
             backgroundColor: Colors.green,
@@ -810,10 +810,10 @@ class _EditUserDialogState extends State<_EditUserDialog> {
   @override
   void initState() {
     super.initState();
-    _vornameController = TextEditingController(text: widget.user.vorname);
-    _nachnameController = TextEditingController(text: widget.user.nachname);
-    _emailController = TextEditingController(text: '${widget.user.vorname.toLowerCase()}.${widget.user.nachname.toLowerCase()}@example.com');
-    _selectedRole = widget.user.rolle;
+    _vornameController = TextEditingController(text: widget.user.firstName);
+    _nachnameController = TextEditingController(text: widget.user.lastName);
+    _emailController = TextEditingController(text: '${widget.user.firstName.toLowerCase()}.${widget.user.lastName.toLowerCase()}@example.com');
+    _selectedRole = widget.user.role;
     _isActivated = widget.user.isActivated;
   }
 
@@ -1024,10 +1024,10 @@ class _EditUserDialogState extends State<_EditUserDialog> {
 
     try {
       final request = UpdateUserRequest(
-        vorname: _vornameController.text.trim() != widget.user.vorname ? _vornameController.text.trim() : null,
-        nachname: _nachnameController.text.trim() != widget.user.nachname ? _nachnameController.text.trim() : null,
+        firstName: _vornameController.text.trim() != widget.user.firstName ? _vornameController.text.trim() : null,
+        lastName: _nachnameController.text.trim() != widget.user.lastName ? _nachnameController.text.trim() : null,
         email: _emailController.text.trim(),
-        rolle: _selectedRole != widget.user.rolle ? _selectedRole : null,
+        role: _selectedRole != widget.user.role ? _selectedRole : null,
         isActivated: _isActivated != widget.user.isActivated ? _isActivated : null,
       );
 
@@ -1287,10 +1287,10 @@ class _CreateUserDialogNewState extends State<_CreateUserDialogNew> {
 
     try {
       final request = CreateUserRequestNew(
-        vorname: _vornameController.text.trim(),
-        nachname: _nachnameController.text.trim(),
+        firstName: _vornameController.text.trim(),
+        lastName: _nachnameController.text.trim(),
         email: _emailController.text.trim(),
-        rolle: _selectedRole,
+        role: _selectedRole,
         isActivated: _isActivated,
       );
 

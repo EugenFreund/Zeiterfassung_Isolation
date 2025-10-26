@@ -3,10 +3,10 @@
 /// Erweiterte Version für die ASP.NET API mit zusätzlichen Admin-Informationen
 class AdminUserResponse {
   final String id;
-  final String vorname;
-  final String nachname;
+  final String firstName;
+  final String lastName;
   final String email;
-  final String rolle;
+  final String role;
   final bool isActivated;
   final bool isVerified;
   final DateTime? lastLogin;
@@ -17,10 +17,10 @@ class AdminUserResponse {
 
   AdminUserResponse({
     required this.id,
-    required this.vorname,
-    required this.nachname,
+    required this.firstName,
+    required this.lastName,
     required this.email,
-    required this.rolle,
+    required this.role,
     required this.isActivated,
     required this.isVerified,
     this.lastLogin,
@@ -31,23 +31,23 @@ class AdminUserResponse {
   });
 
   /// Vollständiger Name des Benutzers
-  String get fullName => '$vorname $nachname';
+  String get fullName => '$firstName $lastName';
 
   /// Prüft ob der Benutzer ein Administrator ist
-  bool get isAdmin => rolle.toLowerCase() == 'admin';
+  bool get isAdmin => role.toLowerCase() == 'admin';
 
   /// Prüft ob der Benutzer ein normaler Benutzer ist
-  bool get isUser => rolle.toLowerCase() == 'user';
+  bool get isUser => role.toLowerCase() == 'user';
 
   /// Gibt eine benutzerfreundliche Darstellung der Rolle zurück
   String get roleDisplayName {
-    switch (rolle.toLowerCase()) {
+    switch (role.toLowerCase()) {
       case 'admin':
         return 'Administrator';
       case 'user':
         return 'Benutzer';
       default:
-        return rolle;
+        return role;
     }
   }
 
@@ -94,10 +94,10 @@ class AdminUserResponse {
   factory AdminUserResponse.fromJson(Map<String, dynamic> json) {
     return AdminUserResponse(
       id: json['id'] as String? ?? '',
-      vorname: json['vorname'] as String? ?? '',
-      nachname: json['nachname'] as String? ?? '',
+      firstName: json['firstName'] as String? ?? '',
+      lastName: json['lastName'] as String? ?? '',
       email: json['email'] as String? ?? '',
-      rolle: json['rolle'] as String? ?? 'user',
+      role: json['role'] as String? ?? 'user',
       isActivated: json['isActivated'] as bool? ?? true,
       isVerified: json['isVerified'] as bool? ?? false,
       lastLogin: json['lastLogin'] != null
@@ -120,10 +120,10 @@ class AdminUserResponse {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'vorname': vorname,
-      'nachname': nachname,
+      'firstName': firstName,
+      'lastName': lastName,
       'email': email,
-      'rolle': rolle,
+      'role': role,
       'isActivated': isActivated,
       'isVerified': isVerified,
       'lastLogin': lastLogin?.toIso8601String(),
@@ -137,10 +137,10 @@ class AdminUserResponse {
   /// Erstellt eine Kopie mit geänderten Werten
   AdminUserResponse copyWith({
     String? id,
-    String? vorname,
-    String? nachname,
+    String? firstName,
+    String? lastName,
     String? email,
-    String? rolle,
+    String? role,
     bool? isActivated,
     bool? isVerified,
     DateTime? lastLogin,
@@ -151,10 +151,10 @@ class AdminUserResponse {
   }) {
     return AdminUserResponse(
       id: id ?? this.id,
-      vorname: vorname ?? this.vorname,
-      nachname: nachname ?? this.nachname,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
       email: email ?? this.email,
-      rolle: rolle ?? this.rolle,
+      role: role ?? this.role,
       isActivated: isActivated ?? this.isActivated,
       isVerified: isVerified ?? this.isVerified,
       lastLogin: lastLogin ?? this.lastLogin,
@@ -167,7 +167,7 @@ class AdminUserResponse {
 
   @override
   String toString() {
-    return 'AdminUserResponse(id: $id, fullName: $fullName, rolle: $rolle, isActivated: $isActivated, isVerified: $isVerified, totalTimeEntries: $totalTimeEntries)';
+    return 'AdminUserResponse(id: $id, fullName: $fullName, role: $role, isActivated: $isActivated, isVerified: $isVerified, totalTimeEntries: $totalTimeEntries)';
   }
 
   @override
@@ -175,10 +175,10 @@ class AdminUserResponse {
     if (identical(this, other)) return true;
     return other is AdminUserResponse &&
         other.id == id &&
-        other.vorname == vorname &&
-        other.nachname == nachname &&
+        other.firstName == firstName &&
+        other.lastName == lastName &&
         other.email == email &&
-        other.rolle == rolle &&
+        other.role == role &&
         other.isActivated == isActivated &&
         other.isVerified == isVerified &&
         other.lastLogin == lastLogin &&
@@ -192,10 +192,10 @@ class AdminUserResponse {
   int get hashCode {
     return Object.hash(
       id,
-      vorname,
-      nachname,
+      firstName,
+      lastName,
       email,
-      rolle,
+      role,
       isActivated,
       isVerified,
       lastLogin,

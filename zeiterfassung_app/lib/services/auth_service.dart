@@ -164,7 +164,7 @@ class AuthService {
         // Benutzer-Profil aus JWT-Claims extrahieren und loggen
         final userClaims = await _tokenManager.getUserClaims();
         if (userClaims != null) {
-          _logger.i('Benutzer-Profil geladen: ${userClaims.fullName} (${userClaims.rolle})');
+          _logger.i('Benutzer-Profil geladen: ${userClaims.fullName} (${userClaims.role})');
         }
         
         _logger.i('JWT-basierte Anmeldung erfolgreich abgeschlossen');
@@ -399,7 +399,7 @@ class AuthService {
       // Benutzer-Claims aus Token extrahieren
       final userClaims = await _tokenManager.getUserClaims();
       if (userClaims != null) {
-        _logger.d('Benutzer-Profil geladen: ${userClaims.fullName} (${userClaims.rolle})');
+        _logger.d('Benutzer-Profil geladen: ${userClaims.fullName} (${userClaims.role})');
       } else {
         _logger.w('Kein Benutzer-Profil im Token gefunden');
       }
@@ -435,7 +435,7 @@ class AuthService {
       final userClaims = await getCurrentUserProfile();
       final hasRequiredRole = userClaims?.hasRole(role) ?? false;
       
-      _logger.d('Rollen-Prüfung für "$role": $hasRequiredRole (aktuelle Rolle: ${userClaims?.rolle})');
+      _logger.d('Rollen-Prüfung für "$role": $hasRequiredRole (aktuelle Rolle: ${userClaims?.role})');
       return hasRequiredRole;
       
     } catch (e) {

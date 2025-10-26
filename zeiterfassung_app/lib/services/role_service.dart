@@ -14,7 +14,10 @@ class RoleService {
   /// Gibt true zurück wenn der Benutzer die Admin-Rolle hat
   bool isAdmin(UserProfile? profile) {
     if (profile == null) return false;
-    return profile.rolle == adminRole;
+    
+    // Prüfe sowohl die Rolle als auch das isAdmin Flag aus der Login-Response
+    // Die API kann inkonsistente Daten senden (role="user" aber isAdmin=true)
+    return profile.role == adminRole || profile.isAdmin == true;
   }
 
   /// Prüft ob der Benutzer auf Admin-Features zugreifen kann

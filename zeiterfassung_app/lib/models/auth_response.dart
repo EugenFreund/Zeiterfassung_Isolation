@@ -7,7 +7,7 @@ class AuthResponse {
   final String? firstName;
   final String? lastName;
   final String? email;
-  final String? rolle; // Benutzerrolle aus Backend-Response
+  final String? role; // Benutzerrolle aus Backend-Response
   final String? errorMessage;
 
   AuthResponse({
@@ -16,7 +16,7 @@ class AuthResponse {
     this.firstName,
     this.lastName,
     this.email,
-    this.rolle,
+    this.role,
     this.errorMessage,
   });
 
@@ -25,10 +25,10 @@ class AuthResponse {
     return AuthResponse(
       success: json['success'] as bool? ?? false,
       userId: json['userId'] as String?,
-      firstName: json['firstName'] as String? ?? json['vorname'] as String?,
-      lastName: json['lastName'] as String? ?? json['nachname'] as String?,
+      firstName: json['firstName'] as String?,
+      lastName: json['lastName'] as String?,
       email: json['email'] as String?,
-      rolle: json['rolle'] as String? ?? 'user', // Standardrolle wenn nicht vorhanden
+      role: json['role'] as String? ?? 'user', // Standardrolle wenn nicht vorhanden
       errorMessage: json['errorMessage'] as String? ?? json['message'] as String?,
     );
   }
@@ -41,7 +41,7 @@ class AuthResponse {
       'firstName': firstName,
       'lastName': lastName,
       'email': email,
-      'rolle': rolle,
+      'role': role,
       'errorMessage': errorMessage,
     };
   }
@@ -53,6 +53,6 @@ class AuthResponse {
 
   @override
   String toString() {
-    return 'AuthResponse(success: $success, userId: $userId, firstName: $firstName, lastName: $lastName, email: $email, rolle: $rolle, errorMessage: $errorMessage)';
+    return 'AuthResponse(success: $success, userId: $userId, firstName: $firstName, lastName: $lastName, email: $email, role: $role, errorMessage: $errorMessage)';
   }
 }

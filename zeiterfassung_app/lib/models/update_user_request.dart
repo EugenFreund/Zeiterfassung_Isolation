@@ -2,147 +2,129 @@
 /// 
 /// Wird für PUT /api/v1/admin/users/{id} verwendet
 class UpdateUserRequest {
-  final String? vorname;
-  final String? nachname;
+  final String? firstName;
+  final String? lastName;
   final String? email;
-  final String? rolle;
+  final String? role;
   final bool? isActivated;
 
   UpdateUserRequest({
-    this.vorname,
-    this.nachname,
+    this.firstName,
+    this.lastName,
     this.email,
-    this.rolle,
+    this.role,
     this.isActivated,
   });
 
-  /// Prüft ob mindestens ein Feld für die Aktualisierung gesetzt ist
+  /// Prüft ob mindestens ein Feld zum Update vorhanden ist
   bool hasUpdates() {
-    return vorname != null ||
-           nachname != null ||
-           email != null ||
-           rolle != null ||
-           isActivated != null;
+    return firstName != null ||
+        lastName != null ||
+        email != null ||
+        role != null ||
+        isActivated != null;
   }
 
   /// Validiert die Request-Daten
   bool isValid() {
-    if (!hasUpdates()) return false;
-    
-    if (vorname != null && vorname!.trim().isEmpty) return false;
-    if (nachname != null && nachname!.trim().isEmpty) return false;
-    if (email != null && !_isValidEmail(email!)) return false;
-    if (rolle != null && !_isValidRole(rolle!)) return false;
-    
-    return true;
+    return getValidationErrors().isEmpty;
+  }
+
+  /// Gibt eine Liste der Validierungsfehler zurück
+  List<String> getValidationErrors() {
+    final errors = <String>[];
+
+    if (firstName != null && firstName!.trim().isEmpty) {
+      errors.add('Vorname darf nicht leer sein');
+    }
+
+    if (lastName != null && lastName!.trim().isEmpty) {
+      errors.add('Nachname darf nicht leer sein');
+    }
+
+    if (email != null) {
+      if (email!.trim().isEmpty) {
+        errors.add('E-Mail darf nicht leer sein');
+      } else if (!_isValidEmail(email!)) {
+        errors.add('Ungültige E-Mail-Adresse');
+      }
+    }
+
+    if (role != null) {
+      if (role!.trim().isEmpty) {
+        errors.add('Rolle darf nicht leer sein');
+      } else if (!['admin', 'user'].contains(role)) {
+        errors.add('Ungültige Rolle: $role');
+      }
+    }
+
+    return errors;
   }
 
   /// Prüft ob die E-Mail-Adresse gültig ist
   bool _isValidEmail(String email) {
-    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
-    return emailRegex.hasMatch(email.trim());
+    return RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email);
   }
 
-  /// Prüft ob die Rolle gültig ist
-  bool _isValidRole(String role) {
-    const validRoles = ['user', 'admin'];
-    return validRoles.contains(role.toLowerCase());
-  }
+  /// Konvertiert zu JSON für API-Requests (nur gesetzte Felder)
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
 
-  /// Gibt Validierungsfehler zurück
-  List<String> getValidationErrors() {
-    final errors = <String>[];
-    
-    if (!hasUpdates()) {
-      errors.add('Mindestens ein Feld muss für die Aktualisierung angegeben werden');
-    }
-    
-    if (vorname != null && vorname!.trim().isEmpty) {
-      errors.add('Vorname darf nicht leer sein');
-    }
-    if (nachname != null && nachname!.trim().isEmpty) {
-      errors.add('Nachname darf nicht leer sein');
-    }
-    if (email != null && !_isValidEmail(email!)) {
-      errors.add('Ungültige E-Mail-Adresse');
-    }
-    if (rolle != null && !_isValidRole(rolle!)) {
-      errors.add('Ungültige Rolle (erlaubt: user, admin)');
-    }
-    
-    return errors;
-  }
+    if (firstName != null) json['firstName'] = firstName;
+    if (lastName != null) json['lastName'] = lastName;
+    if (email != null) json['email'] = email;
+    if (role != null) json['role'] = role;
+    if (isActivated != null) json['isActivated'] = isActivated;
 
-  /// Vollständiger Name des Benutzers (falls beide Namen gesetzt sind)
-  String? get fullName {
-    if (vorname != null && nachname != null) {
-      return '$vorname $nachname';
-    }
-    return null;
+    return json;
   }
-
-  /// Prüft ob der Benutzer als Admin aktualisiert wird
-  bool get isAdminRole => rolle?.toLowerCase() == 'admin';
 
   /// Erstellt UpdateUserRequest aus JSON
   factory UpdateUserRequest.fromJson(Map<String, dynamic> json) {
     return UpdateUserRequest(
-      vorname: json['vorname'] as String?,
-      nachname: json['nachname'] as String?,
+      firstName: json['firstName'] as String?,
+      lastName: json['lastName'] as String?,
       email: json['email'] as String?,
-      rolle: json['rolle'] as String?,
+      role: json['role'] as String?,
       isActivated: json['isActivated'] as bool?,
     );
   }
 
-  /// Konvertiert zu JSON (nur gesetzte Felder)
-  Map<String, dynamic> toJson() {
-    final json = <String, dynamic>{};
-    
-    if (vorname != null) json['vorname'] = vorname!.trim();
-    if (nachname != null) json['nachname'] = nachname!.trim();
-    if (email != null) json['email'] = email!.trim().toLowerCase();
-    if (rolle != null) json['rolle'] = rolle!.toLowerCase();
-    if (isActivated != null) json['isActivated'] = isActivated!;
-    
-    return json;
-  }
-
   /// Erstellt eine Kopie mit geänderten Werten
   UpdateUserRequest copyWith({
-    String? vorname,
-    String? nachname,
+    String? firstName,
+    String? lastName,
     String? email,
-    String? rolle,
+    String? role,
     bool? isActivated,
   }) {
     return UpdateUserRequest(
-      vorname: vorname ?? this.vorname,
-      nachname: nachname ?? this.nachname,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
       email: email ?? this.email,
-      rolle: rolle ?? this.rolle,
+      role: role ?? this.role,
       isActivated: isActivated ?? this.isActivated,
     );
   }
 
   @override
   String toString() {
-    return 'UpdateUserRequest(vorname: $vorname, nachname: $nachname, email: $email, rolle: $rolle, isActivated: $isActivated)';
+    return 'UpdateUserRequest(firstName: $firstName, lastName: $lastName, email: $email, role: $role, isActivated: $isActivated)';
   }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is UpdateUserRequest &&
-        other.vorname == vorname &&
-        other.nachname == nachname &&
+        other.firstName == firstName &&
+        other.lastName == lastName &&
         other.email == email &&
-        other.rolle == rolle &&
+        other.role == role &&
         other.isActivated == isActivated;
   }
 
   @override
   int get hashCode {
-    return Object.hash(vorname, nachname, email, rolle, isActivated);
+    return Object.hash(firstName, lastName, email, role, isActivated);
   }
 }

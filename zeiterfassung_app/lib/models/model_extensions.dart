@@ -15,7 +15,7 @@ import 'location_info.dart';
 extension LoginResponseExtensions on LoginResponse {
   /// Gibt eine Debug-freundliche Darstellung zurück (ohne Token)
   String toDebugString() {
-    return 'LoginResponse(success: $success, userId: $userId, fullName: $fullName, rolle: $rolle, isAdmin: $isAdmin, expiresAt: $expiresAt, tokenValid: $isTokenValid)';
+    return 'LoginResponse(success: $success, userId: $userId, fullName: $fullName, role: $role, isAdmin: $isAdmin, expiresAt: $expiresAt, tokenValid: $isTokenValid)';
   }
 
   /// Erstellt eine Kopie ohne sensible Daten für Logging
@@ -23,9 +23,9 @@ extension LoginResponseExtensions on LoginResponse {
     return {
       'success': success,
       'userId': userId,
-      'vorname': vorname,
-      'nachname': nachname,
-      'rolle': rolle,
+      'firstName': firstName,
+      'lastName': lastName,
+      'role': role,
       'isAdmin': isAdmin,
       'expiresAt': expiresAt.toIso8601String(),
       'message': message,
@@ -124,7 +124,7 @@ extension TimeEntryResponseNewExtensions on TimeEntryResponseNew {
 extension AdminUserResponseExtensions on AdminUserResponse {
   /// Gibt eine Debug-freundliche Darstellung zurück
   String toDebugString() {
-    return 'AdminUserResponse(id: $id, fullName: $fullName, email: $email, rolle: $rolle, status: $statusDisplayName, totalTimeEntries: $totalTimeEntries, isRecentlyActive: $isRecentlyActive)';
+    return 'AdminUserResponse(id: $id, fullName: $fullName, email: $email, role: $role, status: $statusDisplayName, totalTimeEntries: $totalTimeEntries, isRecentlyActive: $isRecentlyActive)';
   }
 
   /// Prüft ob der Benutzer Aufmerksamkeit benötigt (nicht verifiziert oder inaktiv)
@@ -153,15 +153,21 @@ extension AdminUserResponseExtensions on AdminUserResponse {
 extension CreateUserRequestNewExtensions on CreateUserRequestNew {
   /// Gibt eine Debug-freundliche Darstellung zurück
   String toDebugString() {
-    return 'CreateUserRequestNew(fullName: $fullName, email: $email, rolle: $rolle, isActivated: $isActivated, isAdminRole: $isAdminRole)';
+    return 'CreateUserRequestNew(fullName: $fullName, email: $email, role: $role, isActivated: $isActivated, isAdminRole: $isAdminRole)';
   }
+
+  /// Vollständiger Name des Benutzers
+  String get fullName => '$firstName $lastName';
+
+  /// Prüft ob der Benutzer ein Administrator ist
+  bool get isAdminRole => role.toLowerCase() == 'admin';
 
   /// Prüft ob alle Pflichtfelder ausgefüllt sind
   bool get hasAllRequiredFields {
-    return vorname.trim().isNotEmpty &&
-           nachname.trim().isNotEmpty &&
+    return firstName.trim().isNotEmpty &&
+           lastName.trim().isNotEmpty &&
            email.trim().isNotEmpty &&
-           rolle.trim().isNotEmpty;
+           role.trim().isNotEmpty;
   }
 
   /// Gibt eine Zusammenfassung für Bestätigungsdialoge zurück
@@ -171,13 +177,13 @@ extension CreateUserRequestNewExtensions on CreateUserRequestNew {
 
   /// Gibt die Rolle in benutzerfreundlicher Form zurück
   String get roleDisplayName {
-    switch (rolle.toLowerCase()) {
+    switch (role.toLowerCase()) {
       case 'admin':
         return 'Administrator';
       case 'user':
         return 'Benutzer';
       default:
-        return rolle;
+        return role;
     }
   }
 }

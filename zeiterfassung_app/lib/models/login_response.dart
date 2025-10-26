@@ -1,13 +1,13 @@
 /// Response-Model für JWT-basierte Anmeldung
-/// 
+///
 /// Enthält JWT-Token und Benutzerinformationen nach erfolgreicher Anmeldung
 class LoginResponse {
   final bool success;
   final String token;
   final String userId;
-  final String vorname;
-  final String nachname;
-  final String rolle;
+  final String firstName;
+  final String lastName;
+  final String role;
   final bool isAdmin;
   final DateTime expiresAt;
   final String message;
@@ -16,16 +16,16 @@ class LoginResponse {
     required this.success,
     required this.token,
     required this.userId,
-    required this.vorname,
-    required this.nachname,
-    required this.rolle,
+    required this.firstName,
+    required this.lastName,
+    required this.role,
     required this.isAdmin,
     required this.expiresAt,
     required this.message,
   });
 
   /// Vollständiger Name des Benutzers
-  String get fullName => '$vorname $nachname';
+  String get fullName => '$firstName $lastName';
 
   /// Prüft ob der Token noch gültig ist
   bool get isTokenValid => DateTime.now().isBefore(expiresAt);
@@ -53,9 +53,9 @@ class LoginResponse {
       success: json['success'] as bool? ?? true,
       token: json['token'] as String,
       userId: json['userId'] as String,
-      vorname: json['vorname'] as String? ?? '',
-      nachname: json['nachname'] as String? ?? '',
-      rolle: json['rolle'] as String? ?? 'user',
+      firstName: json['firstName'] as String? ?? '',
+      lastName: json['lastName'] as String? ?? '',
+      role: json['role'] as String? ?? 'user',
       isAdmin: json['isAdmin'] as bool? ?? false,
       expiresAt: json['expiresAt'] != null
           ? DateTime.parse(json['expiresAt'] as String)
@@ -70,9 +70,9 @@ class LoginResponse {
       'success': success,
       'token': token,
       'userId': userId,
-      'vorname': vorname,
-      'nachname': nachname,
-      'rolle': rolle,
+      'firstName': firstName,
+      'lastName': lastName,
+      'role': role,
       'isAdmin': isAdmin,
       'expiresAt': expiresAt.toIso8601String(),
       'message': message,
@@ -84,9 +84,9 @@ class LoginResponse {
     bool? success,
     String? token,
     String? userId,
-    String? vorname,
-    String? nachname,
-    String? rolle,
+    String? firstName,
+    String? lastName,
+    String? role,
     bool? isAdmin,
     DateTime? expiresAt,
     String? message,
@@ -95,9 +95,9 @@ class LoginResponse {
       success: success ?? this.success,
       token: token ?? this.token,
       userId: userId ?? this.userId,
-      vorname: vorname ?? this.vorname,
-      nachname: nachname ?? this.nachname,
-      rolle: rolle ?? this.rolle,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      role: role ?? this.role,
       isAdmin: isAdmin ?? this.isAdmin,
       expiresAt: expiresAt ?? this.expiresAt,
       message: message ?? this.message,
@@ -106,7 +106,7 @@ class LoginResponse {
 
   @override
   String toString() {
-    return 'LoginResponse(success: $success, userId: $userId, fullName: $fullName, rolle: $rolle, isAdmin: $isAdmin, expiresAt: $expiresAt)';
+    return 'LoginResponse(success: $success, userId: $userId, fullName: $fullName, role: $role, isAdmin: $isAdmin, expiresAt: $expiresAt)';
   }
 
   @override
@@ -116,9 +116,9 @@ class LoginResponse {
         other.success == success &&
         other.token == token &&
         other.userId == userId &&
-        other.vorname == vorname &&
-        other.nachname == nachname &&
-        other.rolle == rolle &&
+        other.firstName == firstName &&
+        other.lastName == lastName &&
+        other.role == role &&
         other.isAdmin == isAdmin &&
         other.expiresAt == expiresAt &&
         other.message == message;
@@ -130,9 +130,9 @@ class LoginResponse {
       success,
       token,
       userId,
-      vorname,
-      nachname,
-      rolle,
+      firstName,
+      lastName,
+      role,
       isAdmin,
       expiresAt,
       message,

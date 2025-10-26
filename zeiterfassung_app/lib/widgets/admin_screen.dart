@@ -17,7 +17,7 @@ import 'user_management_screen.dart';
 import 'create_user_dialog.dart';
 
 /// Admin-Dashboard mit Übersicht über administrative Funktionen
-/// 
+///
 /// Zeigt Schnellaktionen und Statistiken für Administratoren
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -47,7 +47,8 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
       () => executeWithLoading(
         _loadAdminDataOperation,
         () async {
-          final dashboardResponse = await _adminService.getDashboardStatistics();
+          final dashboardResponse = await _adminService
+              .getDashboardStatistics();
           setState(() {
             _dashboardData = dashboardResponse;
           });
@@ -83,25 +84,18 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
     return Consumer<AuthStateNotifier>(
       builder: (context, authNotifier, child) {
         final profile = authNotifier.state.profile;
-        
+
         // Sicherheitsprüfung: Nur Admins dürfen diese Seite sehen
         if (!_roleService.canAccessAdminFeatures(profile)) {
           return const Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.security,
-                  size: 64,
-                  color: Colors.red,
-                ),
+                Icon(Icons.security, size: 64, color: Colors.red),
                 SizedBox(height: 16),
                 Text(
                   'Keine Berechtigung',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 8),
                 Text(
@@ -163,10 +157,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
                   const SizedBox(height: 4),
                   const Text(
                     'Admin-Dashboard',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
-                    ),
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
                   ),
                 ],
               ),
@@ -184,10 +175,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
       children: [
         const Text(
           'Übersicht',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         Row(
@@ -284,10 +272,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             ),
           ],
         ),
@@ -302,10 +287,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
       children: [
         const Text(
           'Schnellaktionen',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         Column(
@@ -383,11 +365,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 24,
-                color: color,
-              ),
+              Icon(icon, size: 24, color: color),
               const SizedBox(height: 4),
               Flexible(
                 child: Text(
@@ -405,10 +383,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
               Flexible(
                 child: Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey,
-                  ),
+                  style: const TextStyle(fontSize: 10, color: Colors.grey),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -421,22 +396,14 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
     );
   }
 
-
-
   /// Navigation zur Benutzerverwaltung
   void _navigateToUserManagement() {
     try {
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => const UserManagementScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const UserManagementScreen()),
       );
     } catch (error) {
-      AdminErrorHandler.showErrorSnackBar(
-        context,
-        error,
-        showRetry: false,
-      );
+      AdminErrorHandler.showErrorSnackBar(context, error, showRetry: false);
     }
   }
 
@@ -479,15 +446,16 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
   ) async {
     // Konvertiere alten Request zu neuem Request
     final newRequest = CreateUserRequestNew(
-      vorname: oldRequest.vorname,
-      nachname: oldRequest.nachname,
-      email: '${oldRequest.vorname.toLowerCase()}.${oldRequest.nachname.toLowerCase()}@example.com', // Temporäre Email
-      rolle: oldRequest.rolle,
+      firstName: oldRequest.firstName,
+      lastName: oldRequest.lastName,
+      email:
+          '${oldRequest.firstName.toLowerCase()}.${oldRequest.lastName.toLowerCase()}@example.com', // Temporäre Email
+      role: oldRequest.role,
     );
 
     try {
       final newResponse = await _performUserCreation(newRequest);
-      
+
       // Konvertiere neue Response zu alter Response
       return CreateUserResponse(
         success: newResponse.success,
@@ -496,10 +464,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
         errorMessage: newResponse.errorMessage,
       );
     } catch (e) {
-      return CreateUserResponse(
-        success: false,
-        errorMessage: e.toString(),
-      );
+      return CreateUserResponse(success: false, errorMessage: e.toString());
     }
   }
 
@@ -524,10 +489,10 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
       // Führe Benutzer-Erstellung durch mit Retry-Mechanismus
       final response = await RetryMechanism.executeWithRetry(
         () => _adminService.createUser(
-          firstName: request.vorname,
-          lastName: request.nachname,
+          firstName: request.firstName,
+          lastName: request.lastName,
           email: request.email,
-          role: request.rolle,
+          role: request.role,
         ),
         maxRetries: 2,
       );
@@ -542,7 +507,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Benutzer ${request.vorname} ${request.nachname} erfolgreich angelegt',
+                    'Benutzer ${request.firstName} ${request.lastName} erfolgreich angelegt',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -569,8 +534,6 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
       );
     }
   }
-
-
 
   /// Navigation zu Systemeinstellungen
   void _navigateToSettings() {
