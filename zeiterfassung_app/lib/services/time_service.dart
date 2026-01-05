@@ -1,12 +1,11 @@
 import 'dart:collection';
 import '../models/action_type.dart';
-import '../models/time_entry.dart';
 import '../models/work_status.dart';
-import '../utils/id_generator.dart';
+import '../models/location_info.dart';
 import '../utils/time_utils.dart';
 import 'storage_service.dart';
 import 'gps_service.dart';
-import 'network_service.dart';
+import 'time_entry_service.dart';
 
 class _ActionQueueItem {
   final ActionType action;
@@ -19,8 +18,8 @@ class _ActionQueueItem {
 class TimeService {
   final StorageService _storageService;
   final GPSService _gpsService;
-  final NetworkService _networkService;
-  final String Function() getUserId;
+  final TimeEntryService _timeEntryService;
+  final Future<String> Function() getUserId;
 
   final Queue<_ActionQueueItem> _actionQueue = Queue();
   bool _isProcessingQueue = false;
@@ -28,11 +27,11 @@ class TimeService {
   TimeService({
     required StorageService storageService,
     required GPSService gpsService,
-    required NetworkService networkService,
+    required TimeEntryService timeEntryService,
     required this.getUserId,
   }) : _storageService = storageService,
        _gpsService = gpsService,
-       _networkService = networkService;
+       _timeEntryService = timeEntryService;
 
   /// Zeichnet eine Aktion auf (kommen, gehen, pauseStart, pauseEnd)
   Future<void> recordAction(
@@ -74,67 +73,75 @@ class TimeService {
   Future<void> _processActionInBackground(_ActionQueueItem item) async {
     try {
       // GPS-Koordinaten abrufen (kann 1-2 Sekunden dauern)
-      final location = await _gpsService.getCurrentLocation();
+      final locationInfo = await _gpsService.getCurrentLocation();
 
-      // TimeEntry erstellen
-      final entry = TimeEntry(
-        id: IdGenerator.generateId(),
-        timestamp: TimeUtils.getCurrentTimestamp(),
-        aktion: item.action,
-        lat: location.lat,
-        lon: location.lon,
-        userId: getUserId(),
-        synced: false,
-      );
-
-      // Versuchen zu senden
-      await _trySendInBackgroundAsync(entry, item.onSuccess, item.onFailure);
+      // Direkt über neue API senden
+      await _sendTimeEntryAsync(item.action, locationInfo, item.onSuccess, item.onFailure);
     } catch (e) {
-      // GPS-Fehler: Speichere mit Dummy-Koordinaten
-      final entry = TimeEntry(
-        id: IdGenerator.generateId(),
-        timestamp: TimeUtils.getCurrentTimestamp(),
-        aktion: item.action,
-        lat: '0.0',
-        lon: '0.0',
-        userId: getUserId(),
-        synced: false,
-      );
-      await _storageService.saveTimeEntry(entry);
-      item.onFailure?.call();
+      // Bei GPS-Fehlern ohne Standortdaten senden
+      await _sendTimeEntryAsync(item.action, null, item.onSuccess, item.onFailure);
     }
   }
 
-  /// Versucht im Hintergrund einen Eintrag zu senden
-  Future<void> _trySendInBackgroundAsync(
-    TimeEntry entry,
+  /// Sendet TimeEntry über neue REST API
+  Future<void> _sendTimeEntryAsync(
+    ActionType action,
+    LocationInfo? locationInfo,
     Function()? onSuccess,
     Function()? onFailure,
   ) async {
-    print('🔄 [TIME_SERVICE] Versuche TimeEntry zu senden: ${entry.aktion.displayName}');
-    
-    final isOnline = await _networkService.isConnected();
+    try {
+      // Konvertiere ActionType zu API EntryType
+      final entryType = _mapActionToEntryType(action);
+      
+      // Sende direkt über neue API
+      await _timeEntryService.createTimeEntry(
+        entryType: entryType,
+        timestamp: DateTime.now(),
+        locationInfo: locationInfo,
+        deviceInfo: 'Flutter App',
+      );
 
-    if (!isOnline) {
-      // Offline: Als pending speichern
-      print('📴 [TIME_SERVICE] Offline - speichere lokal');
-      await _storageService.saveTimeEntry(entry);
-      onFailure?.call();
-      return;
-    }
-
-    // Online: Versuch zu senden
-    final success = await _networkService.sendTimeEntry(entry);
-
-    if (success) {
-      // Erfolgreich gesendet - nichts zu tun
-      print('✅ [TIME_SERVICE] TimeEntry erfolgreich gesendet');
       onSuccess?.call();
-    } else {
-      // Fehlgeschlagen (Webhook-Fehler, Timeout, etc.): Als pending speichern
-      print('❌ [TIME_SERVICE] Webhook-Fehler - speichere lokal für späteren Retry');
-      await _storageService.saveTimeEntry(entry);
+    } catch (e) {
+      // Bei API-Fehlern lokale Speicherung für Offline-Sync
+      await _saveForOfflineSync(action, locationInfo);
       onFailure?.call();
+    }
+  }
+
+  /// Speichert Eintrag für Offline-Synchronisation
+  Future<void> _saveForOfflineSync(ActionType action, LocationInfo? locationInfo) async {
+    // Erstelle lokalen TimeEntry für Offline-Speicherung
+    final userId = await getUserId();
+    final timestamp = DateTime.now();
+    
+    // Erstelle ein einfaches Map für lokale Speicherung
+    final offlineEntry = {
+      'id': '${timestamp.millisecondsSinceEpoch}_${action.name}',
+      'entryType': _mapActionToEntryType(action),
+      'timestamp': timestamp.toUtc().toIso8601String(),
+      'userId': userId,
+      'locationInfo': locationInfo?.toJson(),
+      'deviceInfo': 'Flutter App',
+      'synced': false,
+    };
+    
+    // Speichere in lokaler Storage für späteren Sync
+    await _storageService.savePendingTimeEntry(offlineEntry);
+  }
+
+  /// Konvertiert ActionType zu API EntryType
+  String _mapActionToEntryType(ActionType action) {
+    switch (action) {
+      case ActionType.start:
+        return 'start';
+      case ActionType.end:
+        return 'end';
+      case ActionType.pauseStart:
+        return 'pause_start';
+      case ActionType.pauseEnd:
+        return 'pause_end';
     }
   }
 
@@ -171,31 +178,45 @@ class TimeService {
   }
 
   /// Synchronisiert ausstehende Einträge mit dem Backend
-  /// [onEntryProcessed] wird nach jedem erfolgreich gesendeten Eintrag aufgerufen
   Future<void> syncPendingEntries({Function()? onEntryProcessed}) async {
-    final isOnline = await _networkService.isConnected();
-    if (!isOnline) {
-      return;
-    }
-
-    final pendingEntries = await _storageService.getPendingEntries();
-    if (pendingEntries.isEmpty) {
-      return;
-    }
-
-    for (final entry in pendingEntries) {
-      final success = await _networkService.sendTimeEntryWithRetry(entry);
-      if (success) {
-        await _storageService.removePendingEntry(entry.id);
-        // Callback nach jedem erfolgreichen Eintrag für UI-Update
-        onEntryProcessed?.call();
+    try {
+      final pendingEntries = await _storageService.getPendingTimeEntries();
+      if (pendingEntries.isEmpty) {
+        return;
       }
+
+      for (final entry in pendingEntries) {
+        try {
+          // Konvertiere zurück zu API-Format
+          final locationInfo = entry['locationInfo'] != null 
+              ? LocationInfo.fromJson(entry['locationInfo'] as Map<String, dynamic>)
+              : null;
+
+          // Sende über neue API
+          await _timeEntryService.createTimeEntry(
+            entryType: entry['entryType'] as String,
+            timestamp: DateTime.parse(entry['timestamp'] as String),
+            locationInfo: locationInfo,
+            deviceInfo: entry['deviceInfo'] as String?,
+          );
+
+          // Erfolgreich gesendet - entferne aus lokaler Storage
+          await _storageService.removePendingTimeEntry(entry['id'] as String);
+          onEntryProcessed?.call();
+        } catch (e) {
+          // Einzelner Eintrag fehlgeschlagen - weiter mit nächstem
+          continue;
+        }
+      }
+    } catch (e) {
+      // Fehler beim Laden der ausstehenden Einträge
+      rethrow;
     }
   }
 
   /// Gibt die Anzahl der ausstehenden Einträge zurück
   Future<int> getPendingEntriesCount() async {
-    final entries = await _storageService.getPendingEntries();
-    return entries.length;
+    final pendingEntries = await _storageService.getPendingTimeEntries();
+    return pendingEntries.length;
   }
 }

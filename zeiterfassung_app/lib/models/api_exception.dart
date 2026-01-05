@@ -50,9 +50,10 @@ class ApiException implements Exception {
             ? 'Eingaben sind ungültig - bitte korrigieren'
             : message;
       case ApiErrorType.notFoundError:
-        return 'Angeforderte Daten nicht gefunden';
+        return message.isNotEmpty ? message : 'Angeforderte Daten nicht gefunden';
       case ApiErrorType.conflictError:
-        return 'Daten bereits vorhanden oder in Verwendung';
+        // Bei Konflikten die Server-Nachricht verwenden (z.B. "Benutzer existiert bereits")
+        return message.isNotEmpty ? message : 'Daten bereits vorhanden oder in Verwendung';
       case ApiErrorType.serverError:
         return 'Server-Fehler - bitte später versuchen';
       case ApiErrorType.parseError:

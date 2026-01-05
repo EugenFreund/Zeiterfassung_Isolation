@@ -337,13 +337,22 @@ public class AdminController : ControllerBase
         try
         {
             var adminUserId = GetCurrentUserId();
+            
+            // DateTime zu UTC konvertieren für PostgreSQL
+            DateTime? startDateUtc = startDate.HasValue 
+                ? DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc) 
+                : null;
+            DateTime? endDateUtc = endDate.HasValue 
+                ? DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc) 
+                : null;
+            
             _logger.LogInformation("Admin {AdminUserId} ruft Zeiterfassungseinträge ab - Benutzer: {UserId}, Zeitraum: {StartDate} - {EndDate}", 
-                adminUserId, userId, startDate, endDate);
+                adminUserId, userId, startDateUtc, endDateUtc);
 
             if (page < 1) page = 1;
             if (pageSize < 1 || pageSize > 100) pageSize = 50;
 
-            var timeEntries = await _timeEntryService.GetAllTimeEntriesAsync(startDate, endDate, userId);
+            var timeEntries = await _timeEntryService.GetAllTimeEntriesAsync(startDateUtc, endDateUtc, userId);
             
             // Filter nach Eintragstyp wenn angegeben
             if (!string.IsNullOrEmpty(entryType))
@@ -471,10 +480,15 @@ public class AdminController : ControllerBase
         try
         {
             var adminUserId = GetCurrentUserId();
+            
+            // DateTime zu UTC konvertieren für PostgreSQL
+            var startDateUtc = DateTime.SpecifyKind(startDate, DateTimeKind.Utc);
+            var endDateUtc = DateTime.SpecifyKind(endDate, DateTimeKind.Utc);
+            
             _logger.LogInformation("Admin {AdminUserId} ruft Statistiken für Benutzer {UserId} ab, Zeitraum: {StartDate} - {EndDate}", 
-                adminUserId, userId, startDate, endDate);
+                adminUserId, userId, startDateUtc, endDateUtc);
 
-            if (startDate >= endDate)
+            if (startDateUtc >= endDateUtc)
             {
                 return BadRequest(new ApiResponse<object>
                 {
@@ -494,7 +508,7 @@ public class AdminController : ControllerBase
                 });
             }
 
-            var statistics = await _timeEntryService.GetTimeEntryStatisticsAsync(userId, startDate, endDate);
+            var statistics = await _timeEntryService.GetTimeEntryStatisticsAsync(userId, startDateUtc, endDateUtc);
 
             return Ok(new ApiResponse<TimeEntryStatistics>
             {

@@ -2,18 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/admin_user.dart';
 import '../models/update_user_request.dart';
-import '../models/create_user_request_new.dart';
-import '../models/create_user_response_new.dart';
+
 import '../providers/auth_state_notifier.dart';
-import '../services/role_service.dart';
 import '../services/admin_service.dart';
+import '../services/auth_service.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 import '../utils/error_handler.dart';
 import '../utils/loading_state_manager.dart';
 import '../utils/retry_mechanism.dart';
 import 'password_reset_dialog.dart';
-
 
 /// Screen für die Verwaltung aller Benutzer
 ///
@@ -28,7 +26,7 @@ class UserManagementScreen extends StatefulWidget {
 
 class _UserManagementScreenState extends State<UserManagementScreen>
     with LoadingStateMixin {
-  late final RoleService _roleService;
+  late final AuthService _authService;
   final TextEditingController _searchController = TextEditingController();
   late final AdminService _adminService;
 
@@ -36,6 +34,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   List<AdminUser> _filteredUsers = [];
   String _selectedRoleFilter = 'Alle';
   String _selectedStatusFilter = 'Alle';
+  bool? _isAdmin; // Cache für Admin-Status
 
   static const String _loadUsersOperation = 'load_users';
 
@@ -43,9 +42,25 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   void initState() {
     super.initState();
     _adminService = Provider.of<AdminService>(context, listen: false);
-    _roleService = Provider.of<RoleService>(context, listen: false);
-    _loadUsers();
+    _authService = Provider.of<AuthService>(context, listen: false);
+    _initializeScreen();
     _searchController.addListener(_onSearchChanged);
+  }
+
+  /// Initialisiert den Screen mit Admin-Check und Benutzerdaten
+  Future<void> _initializeScreen() async {
+    // Admin-Status nur einmal beim Start prüfen
+    final isAdmin = await _authService.isCurrentUserAdmin();
+    if (mounted) {
+      setState(() {
+        _isAdmin = isAdmin;
+      });
+
+      // Nur wenn Admin, dann Benutzer laden
+      if (isAdmin) {
+        _loadUsers();
+      }
+    }
   }
 
   @override
@@ -62,9 +77,12 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         _loadUsersOperation,
         () async {
           // Hole aktuelle Admin-ID
-          final authNotifier = Provider.of<AuthStateNotifier>(context, listen: false);
+          final authNotifier = Provider.of<AuthStateNotifier>(
+            context,
+            listen: false,
+          );
           final currentUser = authNotifier.state.profile;
-          
+
           if (currentUser == null) {
             throw AuthException(
               AuthErrorType.invalidCredentials,
@@ -74,16 +92,20 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
           // Lade echte Daten vom AdminService
           final userResponses = await _adminService.getAllUsers();
-          
+
           // Konvertiere AdminUserResponse zu AdminUser
-          final users = userResponses.map((response) => AdminUser(
-            id: response.id,
-            firstName: response.firstName,
-            lastName: response.lastName,
-            role: response.role,
-            isActivated: response.isActivated,
-            lastLogin: response.lastLogin,
-          )).toList();
+          final users = userResponses
+              .map(
+                (response) => AdminUser(
+                  id: response.id,
+                  firstName: response.firstName,
+                  lastName: response.lastName,
+                  role: response.role,
+                  isActivated: response.isActivated,
+                  lastLogin: response.lastLogin,
+                ),
+              )
+              .toList();
 
           setState(() {
             _allUsers = users;
@@ -170,10 +192,16 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   Widget build(BuildContext context) {
     return Consumer<AuthStateNotifier>(
       builder: (context, authNotifier, child) {
-        final profile = authNotifier.state.profile;
+        // Zeige Loading während Admin-Check
+        if (_isAdmin == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Benutzerverwaltung')),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
 
         // Sicherheitsprüfung: Nur Admins dürfen diese Seite sehen
-        if (!_roleService.canAccessAdminFeatures(profile)) {
+        if (_isAdmin != true) {
           return Scaffold(
             appBar: AppBar(title: const Text('Benutzerverwaltung')),
             body: const Center(
@@ -213,11 +241,6 @@ class _UserManagementScreenState extends State<UserManagementScreen>
               _buildSearchAndFilters(),
               Expanded(child: _buildUserList()),
             ],
-          ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: _showCreateUserDialog,
-            tooltip: 'Neuen Benutzer anlegen',
-            child: const Icon(Icons.person_add),
           ),
         );
       },
@@ -553,16 +576,30 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
   /// Zeigt Dialog für Passwort-Reset
   void _showPasswordResetDialog(AdminUser user) {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return PasswordResetDialog(
-          users: [user], // Nur den ausgewählten Benutzer anzeigen
-          onResetPassword: _performPasswordReset,
-        );
-      },
-    );
+    print('DEBUG: _showPasswordResetDialog called for user: ${user.fullName}');
+    try {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          print('DEBUG: Building PasswordResetDialog');
+          return PasswordResetDialog(
+            users: [user], // Nur den ausgewählten Benutzer anzeigen
+            onResetPassword: _performPasswordReset,
+          );
+        },
+      );
+      print('DEBUG: showDialog completed');
+    } catch (e, stackTrace) {
+      print('DEBUG: Error in _showPasswordResetDialog: $e');
+      print('DEBUG: StackTrace: $stackTrace');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fehler beim Öffnen des Dialogs: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   /// Führt das Passwort-Reset für einen Benutzer durch
@@ -586,7 +623,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         () => _adminService.resetUserPassword(user.id),
         maxRetries: 2,
       );
-      
+
       final temporaryPassword = response.temporaryPassword ?? '';
 
       // Zeige Erfolgsmeldung
@@ -597,9 +634,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
               children: [
                 const Icon(Icons.check_circle, color: Colors.white),
                 const SizedBox(width: 8),
-                Text(
-                  'Passwort für ${user.fullName} erfolgreich zurückgesetzt',
-                ),
+                Text('Passwort für ${user.fullName} erfolgreich zurückgesetzt'),
               ],
             ),
             backgroundColor: Colors.green,
@@ -629,7 +664,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   Future<void> _toggleUserActivation(AdminUser user) async {
     try {
       final request = UpdateUserRequest(isActivated: !user.isActivated);
-      
+
       await RetryMechanism.executeWithRetry(
         () => _adminService.updateUser(user.id, request),
         maxRetries: 2,
@@ -673,16 +708,16 @@ class _UserManagementScreenState extends State<UserManagementScreen>
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return _EditUserDialog(
-          user: user,
-          onUpdateUser: _performUserUpdate,
-        );
+        return _EditUserDialog(user: user, onUpdateUser: _performUserUpdate);
       },
     );
   }
 
   /// Führt die Benutzer-Aktualisierung durch
-  Future<void> _performUserUpdate(AdminUser user, UpdateUserRequest request) async {
+  Future<void> _performUserUpdate(
+    AdminUser user,
+    UpdateUserRequest request,
+  ) async {
     try {
       await RetryMechanism.executeWithRetry(
         () => _adminService.updateUser(user.id, request),
@@ -718,77 +753,15 @@ class _UserManagementScreenState extends State<UserManagementScreen>
       }
     }
   }
-
-  /// Zeigt Dialog für Benutzer-Erstellung
-  void _showCreateUserDialog() {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return _CreateUserDialogNew(onCreateUser: _performUserCreation);
-      },
-    );
-  }
-
-  /// Führt die Benutzer-Erstellung durch
-  Future<CreateUserResponseNew> _performUserCreation(CreateUserRequestNew request) async {
-    try {
-      final response = await RetryMechanism.executeWithRetry(
-        () => _adminService.createUser(
-          firstName: request.firstName,
-          lastName: request.lastName,
-          email: request.email,
-          role: request.role,
-          isActivated: request.isActivated,
-        ),
-        maxRetries: 2,
-      );
-
-      if (mounted && response.success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white),
-                const SizedBox(width: 8),
-                Text('Benutzer ${request.firstName} ${request.lastName} erfolgreich angelegt'),
-              ],
-            ),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-
-        // Aktualisiere Benutzerliste
-        _loadUsers();
-      }
-
-      return response;
-    } catch (error) {
-      if (mounted) {
-        AdminErrorHandler.showErrorDialog(
-          context,
-          error,
-          title: 'Benutzer-Erstellung fehlgeschlagen',
-          showRetry: false,
-        );
-      }
-      return CreateUserResponseNew.error(
-        errorMessage: 'Fehler bei der Benutzer-Erstellung: $error',
-      );
-    }
-  }
 }
 
 /// Dialog für die Bearbeitung von Benutzerdaten
 class _EditUserDialog extends StatefulWidget {
   final AdminUser user;
-  final Future<void> Function(AdminUser user, UpdateUserRequest request) onUpdateUser;
+  final Future<void> Function(AdminUser user, UpdateUserRequest request)
+  onUpdateUser;
 
-  const _EditUserDialog({
-    required this.user,
-    required this.onUpdateUser,
-  });
+  const _EditUserDialog({required this.user, required this.onUpdateUser});
 
   @override
   State<_EditUserDialog> createState() => _EditUserDialogState();
@@ -799,7 +772,7 @@ class _EditUserDialogState extends State<_EditUserDialog> {
   late final TextEditingController _vornameController;
   late final TextEditingController _nachnameController;
   late final TextEditingController _emailController;
-  
+
   late String _selectedRole;
   late bool _isActivated;
   bool _isLoading = false;
@@ -812,7 +785,10 @@ class _EditUserDialogState extends State<_EditUserDialog> {
     super.initState();
     _vornameController = TextEditingController(text: widget.user.firstName);
     _nachnameController = TextEditingController(text: widget.user.lastName);
-    _emailController = TextEditingController(text: '${widget.user.firstName.toLowerCase()}.${widget.user.lastName.toLowerCase()}@example.com');
+    _emailController = TextEditingController(
+      text:
+          '${widget.user.firstName.toLowerCase()}.${widget.user.lastName.toLowerCase()}@example.com',
+    );
     _selectedRole = widget.user.role;
     _isActivated = widget.user.isActivated;
   }
@@ -872,7 +848,7 @@ class _EditUserDialogState extends State<_EditUserDialog> {
                 ),
                 const SizedBox(height: 16),
               ],
-              
+
               TextFormField(
                 controller: _vornameController,
                 decoration: const InputDecoration(
@@ -890,9 +866,9 @@ class _EditUserDialogState extends State<_EditUserDialog> {
                 },
                 onChanged: (_) => _clearError(),
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _nachnameController,
                 decoration: const InputDecoration(
@@ -910,9 +886,9 @@ class _EditUserDialogState extends State<_EditUserDialog> {
                 },
                 onChanged: (_) => _clearError(),
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _emailController,
                 decoration: const InputDecoration(
@@ -926,7 +902,9 @@ class _EditUserDialogState extends State<_EditUserDialog> {
                   if (value == null || value.trim().isEmpty) {
                     return 'E-Mail ist erforderlich';
                   }
-                  final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+                  final emailRegex = RegExp(
+                    r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+                  );
                   if (!emailRegex.hasMatch(value.trim())) {
                     return 'Ungültige E-Mail-Adresse';
                   }
@@ -934,11 +912,11 @@ class _EditUserDialogState extends State<_EditUserDialog> {
                 },
                 onChanged: (_) => _clearError(),
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               DropdownButtonFormField<String>(
-                value: _selectedRole,
+                initialValue: _selectedRole,
                 decoration: const InputDecoration(
                   labelText: 'Rolle',
                   prefixIcon: Icon(Icons.admin_panel_settings),
@@ -950,7 +928,9 @@ class _EditUserDialogState extends State<_EditUserDialog> {
                     child: Row(
                       children: [
                         Icon(
-                          role == 'admin' ? Icons.admin_panel_settings : Icons.person,
+                          role == 'admin'
+                              ? Icons.admin_panel_settings
+                              : Icons.person,
                           size: 20,
                           color: role == 'admin' ? Colors.blue : Colors.green,
                         ),
@@ -960,26 +940,34 @@ class _EditUserDialogState extends State<_EditUserDialog> {
                     ),
                   );
                 }).toList(),
-                onChanged: _isLoading ? null : (String? newValue) {
-                  setState(() {
-                    _selectedRole = newValue ?? 'user';
-                  });
-                  _clearError();
-                },
+                onChanged: _isLoading
+                    ? null
+                    : (String? newValue) {
+                        setState(() {
+                          _selectedRole = newValue ?? 'user';
+                        });
+                        _clearError();
+                      },
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               SwitchListTile(
                 title: const Text('Benutzer aktiviert'),
-                subtitle: Text(_isActivated ? 'Benutzer kann sich anmelden' : 'Benutzer ist deaktiviert'),
+                subtitle: Text(
+                  _isActivated
+                      ? 'Benutzer kann sich anmelden'
+                      : 'Benutzer ist deaktiviert',
+                ),
                 value: _isActivated,
-                onChanged: _isLoading ? null : (bool value) {
-                  setState(() {
-                    _isActivated = value;
-                  });
-                  _clearError();
-                },
+                onChanged: _isLoading
+                    ? null
+                    : (bool value) {
+                        setState(() {
+                          _isActivated = value;
+                        });
+                        _clearError();
+                      },
               ),
             ],
           ),
@@ -1024,11 +1012,17 @@ class _EditUserDialogState extends State<_EditUserDialog> {
 
     try {
       final request = UpdateUserRequest(
-        firstName: _vornameController.text.trim() != widget.user.firstName ? _vornameController.text.trim() : null,
-        lastName: _nachnameController.text.trim() != widget.user.lastName ? _nachnameController.text.trim() : null,
+        firstName: _vornameController.text.trim() != widget.user.firstName
+            ? _vornameController.text.trim()
+            : null,
+        lastName: _nachnameController.text.trim() != widget.user.lastName
+            ? _nachnameController.text.trim()
+            : null,
         email: _emailController.text.trim(),
         role: _selectedRole != widget.user.role ? _selectedRole : null,
-        isActivated: _isActivated != widget.user.isActivated ? _isActivated : null,
+        isActivated: _isActivated != widget.user.isActivated
+            ? _isActivated
+            : null,
       );
 
       if (!request.hasUpdates()) {
@@ -1052,353 +1046,5 @@ class _EditUserDialogState extends State<_EditUserDialog> {
         });
       }
     }
-  }
-}
-
-/// Dialog für die Erstellung neuer Benutzer (neue Version)
-class _CreateUserDialogNew extends StatefulWidget {
-  final Future<CreateUserResponseNew> Function(CreateUserRequestNew request) onCreateUser;
-
-  const _CreateUserDialogNew({
-    required this.onCreateUser,
-  });
-
-  @override
-  State<_CreateUserDialogNew> createState() => _CreateUserDialogNewState();
-}
-
-class _CreateUserDialogNewState extends State<_CreateUserDialogNew> {
-  final _formKey = GlobalKey<FormState>();
-  final _vornameController = TextEditingController();
-  final _nachnameController = TextEditingController();
-  final _emailController = TextEditingController();
-  
-  String _selectedRole = 'user';
-  bool _isActivated = true;
-  bool _isLoading = false;
-  String? _errorMessage;
-
-  final List<String> _availableRoles = ['user', 'admin'];
-
-  @override
-  void dispose() {
-    _vornameController.dispose();
-    _nachnameController.dispose();
-    _emailController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Row(
-        children: [
-          Icon(Icons.person_add, color: Colors.blue),
-          SizedBox(width: 8),
-          Text('Neuen Benutzer anlegen'),
-        ],
-      ),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.85,
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_errorMessage != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.error, color: Colors.red.shade700, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: TextStyle(
-                            color: Colors.red.shade700,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              
-              TextFormField(
-                controller: _vornameController,
-                decoration: const InputDecoration(
-                  labelText: 'Vorname *',
-                  prefixIcon: Icon(Icons.person),
-                  border: OutlineInputBorder(),
-                ),
-                textCapitalization: TextCapitalization.words,
-                enabled: !_isLoading,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Vorname ist erforderlich';
-                  }
-                  return null;
-                },
-                onChanged: (_) => _clearError(),
-              ),
-              
-              const SizedBox(height: 16),
-              
-              TextFormField(
-                controller: _nachnameController,
-                decoration: const InputDecoration(
-                  labelText: 'Nachname *',
-                  prefixIcon: Icon(Icons.person),
-                  border: OutlineInputBorder(),
-                ),
-                textCapitalization: TextCapitalization.words,
-                enabled: !_isLoading,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Nachname ist erforderlich';
-                  }
-                  return null;
-                },
-                onChanged: (_) => _clearError(),
-              ),
-              
-              const SizedBox(height: 16),
-              
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'E-Mail *',
-                  prefixIcon: Icon(Icons.email),
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.emailAddress,
-                enabled: !_isLoading,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'E-Mail ist erforderlich';
-                  }
-                  final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
-                  if (!emailRegex.hasMatch(value.trim())) {
-                    return 'Ungültige E-Mail-Adresse';
-                  }
-                  return null;
-                },
-                onChanged: (_) => _clearError(),
-              ),
-              
-              const SizedBox(height: 16),
-              
-              DropdownButtonFormField<String>(
-                value: _selectedRole,
-                decoration: const InputDecoration(
-                  labelText: 'Rolle *',
-                  prefixIcon: Icon(Icons.admin_panel_settings),
-                  border: OutlineInputBorder(),
-                ),
-                items: _availableRoles.map((String role) {
-                  return DropdownMenuItem<String>(
-                    value: role,
-                    child: Row(
-                      children: [
-                        Icon(
-                          role == 'admin' ? Icons.admin_panel_settings : Icons.person,
-                          size: 20,
-                          color: role == 'admin' ? Colors.blue : Colors.green,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(role == 'admin' ? 'Administrator' : 'Benutzer'),
-                      ],
-                    ),
-                  );
-                }).toList(),
-                onChanged: _isLoading ? null : (String? newValue) {
-                  setState(() {
-                    _selectedRole = newValue ?? 'user';
-                  });
-                  _clearError();
-                },
-              ),
-              
-              const SizedBox(height: 16),
-              
-              SwitchListTile(
-                title: const Text('Benutzer aktiviert'),
-                subtitle: Text(_isActivated ? 'Benutzer kann sich sofort anmelden' : 'Benutzer ist deaktiviert'),
-                value: _isActivated,
-                onChanged: _isLoading ? null : (bool value) {
-                  setState(() {
-                    _isActivated = value;
-                  });
-                  _clearError();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-          child: const Text('Abbrechen'),
-        ),
-        ElevatedButton(
-          onPressed: _isLoading ? null : _handleCreateUser,
-          child: _isLoading
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Anlegen'),
-        ),
-      ],
-    );
-  }
-
-  void _clearError() {
-    if (_errorMessage != null) {
-      setState(() {
-        _errorMessage = null;
-      });
-    }
-  }
-
-  Future<void> _handleCreateUser() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final request = CreateUserRequestNew(
-        firstName: _vornameController.text.trim(),
-        lastName: _nachnameController.text.trim(),
-        email: _emailController.text.trim(),
-        role: _selectedRole,
-        isActivated: _isActivated,
-      );
-
-      final response = await widget.onCreateUser(request);
-
-      if (mounted) {
-        if (response.isSuccessful && response.hasTemporaryPassword) {
-          _showSuccessDialog(response);
-        } else {
-          setState(() {
-            _errorMessage = response.displayMessage;
-            _isLoading = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = 'Fehler bei der Benutzer-Erstellung: $e';
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  void _showSuccessDialog(CreateUserResponseNew response) {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.green),
-              SizedBox(width: 8),
-              Text('Benutzer erfolgreich angelegt'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Der Benutzer ${_vornameController.text.trim()} ${_nachnameController.text.trim()} wurde erfolgreich angelegt.',
-                style: const TextStyle(fontSize: 16),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.blue.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Anmeldedaten:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.person, size: 16),
-                        const SizedBox(width: 8),
-                        const Text('Benutzer-ID: '),
-                        Expanded(
-                          child: SelectableText(
-                            response.userId ?? '',
-                            style: const TextStyle(fontFamily: 'monospace'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(Icons.lock, size: 16),
-                        const SizedBox(width: 8),
-                        const Text('Temporäres Passwort: '),
-                        Expanded(
-                          child: SelectableText(
-                            response.temporaryPassword ?? '',
-                            style: const TextStyle(fontFamily: 'monospace'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Erfolgsdialog
-                Navigator.of(context).pop(); // CreateUserDialog
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
-    );
   }
 }

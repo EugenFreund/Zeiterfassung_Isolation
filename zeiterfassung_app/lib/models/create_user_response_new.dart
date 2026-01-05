@@ -19,7 +19,10 @@ class CreateUserResponseNew {
   });
 
   /// Prüft ob die Benutzer-Erstellung erfolgreich war
-  bool get isSuccessful => success && userId != null && userId!.isNotEmpty;
+  bool get isSuccessful => success;
+
+  /// Prüft ob eine User-ID vorhanden ist
+  bool get hasUserId => userId != null && userId!.isNotEmpty;
 
   /// Prüft ob ein temporäres Passwort vorhanden ist
   bool get hasTemporaryPassword => temporaryPassword != null && temporaryPassword!.isNotEmpty;
@@ -29,13 +32,41 @@ class CreateUserResponseNew {
 
   /// Erstellt CreateUserResponseNew aus JSON
   factory CreateUserResponseNew.fromJson(Map<String, dynamic> json) {
+    // Prüfe ob das ein "unwrapped" data-Objekt ist (direkt userId ohne success-Feld)
+    // Das passiert wenn ApiClient bereits das data-Feld extrahiert hat
+    final bool isUnwrappedData = json.containsKey('userId') && !json.containsKey('success');
+    
+    if (isUnwrappedData) {
+      // Daten wurden bereits aus dem 'data'-Wrapper extrahiert
+      return CreateUserResponseNew(
+        success: true, // Wenn wir hier sind, war die API-Antwort erfolgreich
+        message: 'Benutzer erfolgreich erstellt',
+        userId: json['userId'] as String?,
+        temporaryPassword: json['temporaryPassword'] as String?,
+        errorMessage: null,
+        errorCode: null,
+      );
+    }
+    
+    // Standard-Format mit success/data/message Wrapper
     final data = json['data'] as Map<String, dynamic>?;
+    
+    // Flexibles Parsing - verschiedene API-Formate unterstützen
+    String? userId = data?['userId'] as String? ?? 
+                     data?['id'] as String? ?? 
+                     json['userId'] as String? ?? 
+                     json['id'] as String?;
+    
+    String? tempPassword = data?['temporaryPassword'] as String? ?? 
+                           data?['tempPassword'] as String? ?? 
+                           json['temporaryPassword'] as String? ?? 
+                           json['tempPassword'] as String?;
     
     return CreateUserResponseNew(
       success: json['success'] as bool? ?? false,
       message: json['message'] as String? ?? '',
-      userId: data?['userId'] as String? ?? json['userId'] as String?,
-      temporaryPassword: data?['temporaryPassword'] as String? ?? json['temporaryPassword'] as String?,
+      userId: userId,
+      temporaryPassword: tempPassword,
       errorMessage: json['errorMessage'] as String?,
       errorCode: json['errorCode'] as String?,
     );

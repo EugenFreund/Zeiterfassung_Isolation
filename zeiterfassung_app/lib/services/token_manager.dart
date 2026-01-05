@@ -164,7 +164,7 @@ class TokenManager implements Disposable {
   /// Validiert JWT-Token vor API-Calls (erweiterte Validierung)
   Future<TokenValidationResult> validateToken() async {
     try {
-      _logger.d('TokenManager.validateToken() - Führe Token-Validierung durch');
+      // Entfernt: Zu häufige Debug-Logs
       
       final token = await _secureStorage.read(key: _tokenKey);
       if (token == null) {
@@ -218,7 +218,7 @@ class TokenManager implements Disposable {
         return TokenValidationResult.invalid('Token enthält keine Benutzer-ID (sub)');
       }
       
-      _logger.d('Token-Validierung erfolgreich');
+      // Entfernt: Zu häufige Debug-Logs
       return TokenValidationResult.valid('Token ist gültig', payload);
       
     } catch (e) {
@@ -314,8 +314,8 @@ class TokenManager implements Disposable {
   void _startTokenExpiryMonitoring() {
     _logger.d('Starte automatische Token-Überwachung');
     
-    // Alle 30 Sekunden Token-Gültigkeit prüfen
-    _tokenExpiryTimer = Timer.periodic(const Duration(seconds: 30), (timer) async {
+    // Alle 2 Minuten Token-Gültigkeit prüfen (weniger Logs)
+    _tokenExpiryTimer = Timer.periodic(const Duration(minutes: 2), (timer) async {
       await _checkTokenExpiry();
     });
   }

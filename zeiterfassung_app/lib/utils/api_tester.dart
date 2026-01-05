@@ -117,7 +117,7 @@ class ApiTester {
     try {
       final testData = {
         'entryType': 'start',
-        'timestamp': DateTime.now().toIso8601String(),
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
         'notes': 'Test-Eintrag',
       };
       

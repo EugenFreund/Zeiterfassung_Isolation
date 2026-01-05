@@ -13,8 +13,8 @@ class AppStateNotifier extends ChangeNotifier {
   AppStateNotifier({
     required TimeService timeService,
     required StorageService storageService,
-  })  : _timeService = timeService,
-        _storageService = storageService;
+  }) : _timeService = timeService,
+       _storageService = storageService;
 
   AppState get state => _state;
 
@@ -25,28 +25,32 @@ class AppStateNotifier extends ChangeNotifier {
     try {
       // Lade persistierten WorkStatus
       final workStatus = await _storageService.getWorkStatus();
-      
-      // Lade ausstehende Einträge
-      final pendingEntries = await _storageService.getPendingEntries();
 
-      _updateState(_state.copyWith(
-        workStatus: workStatus,
-        pendingEntries: pendingEntries,
-        isLoading: false,
-      ));
+      // Lade ausstehende Einträge für Offline-Sync
+      final pendingEntriesCount = await _timeService.getPendingEntriesCount();
 
-      // Versuche sofort ausstehende Einträge zu senden
-      if (pendingEntries.isNotEmpty) {
+      _updateState(
+        _state.copyWith(
+          workStatus: workStatus,
+          pendingEntriesCount: pendingEntriesCount,
+          isLoading: false,
+        ),
+      );
+
+      // Versuche ausstehende Einträge zu synchronisieren
+      if (pendingEntriesCount > 0) {
         await syncPendingEntries();
       }
 
-      // Starte Background-Synchronisation
+      // Starte Background-Synchronisation für Offline-Einträge
       _startBackgroundSync();
     } catch (e) {
-      _updateState(_state.copyWith(
-        isLoading: false,
-        error: 'Fehler beim Laden des Status: $e',
-      ));
+      _updateState(
+        _state.copyWith(
+          isLoading: false,
+          error: 'Fehler beim Laden des Status: $e',
+        ),
+      );
     }
   }
 
@@ -59,27 +63,30 @@ class AppStateNotifier extends ChangeNotifier {
       await _timeService.recordAction(
         action,
         onBackgroundSyncComplete: () async {
-          // Erfolgreich versendet - nichts zu tun (keine pending entries)
+          // Erfolgreich über REST API gesendet
+          _updateState(_state.copyWith(pendingEntriesCount: 0));
         },
         onBackgroundSyncFailed: () async {
-          // Versand fehlgeschlagen - zeige Orange-Meldung
-          final pendingEntries = await _storageService.getPendingEntries();
-          _updateState(_state.copyWith(
-            pendingEntries: List.from(pendingEntries),
-          ));
+          // API-Fehler - Eintrag wurde lokal gespeichert
+          final pendingCount = await _timeService.getPendingEntriesCount();
+          _updateState(
+            _state.copyWith(
+              pendingEntriesCount: pendingCount,
+              // Kein Fehler setzen - die gelbe Offline-Anzeige reicht
+              error: null,
+            ),
+          );
         },
       );
 
       // Aktualisiere WorkStatus
       final newWorkStatus = await _timeService.getWorkStatus();
 
-      _updateState(_state.copyWith(
-        workStatus: newWorkStatus,
-      ));
+      _updateState(_state.copyWith(workStatus: newWorkStatus));
     } catch (e) {
-      _updateState(_state.copyWith(
-        error: 'Fehler beim Aufzeichnen der Aktion: $e',
-      ));
+      _updateState(
+        _state.copyWith(error: 'Fehler beim Aufzeichnen der Aktion: $e'),
+      );
     }
   }
 
@@ -89,17 +96,14 @@ class AppStateNotifier extends ChangeNotifier {
       await _timeService.syncPendingEntries(
         onEntryProcessed: () async {
           // UI-Update nach jedem erfolgreich gesendeten Eintrag
-          final pendingEntries = await _storageService.getPendingEntries();
-          
-          _updateState(_state.copyWith(
-            pendingEntries: List.from(pendingEntries),
-          ));
+          final pendingCount = await _timeService.getPendingEntriesCount();
+          _updateState(_state.copyWith(pendingEntriesCount: pendingCount));
         },
       );
     } catch (e) {
-      _updateState(_state.copyWith(
-        error: 'Fehler bei der Synchronisation: $e',
-      ));
+      _updateState(
+        _state.copyWith(error: 'Fehler bei der Synchronisation: $e'),
+      );
     }
   }
 
@@ -114,11 +118,14 @@ class AppStateNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Startet Background-Synchronisation
+  /// Startet Background-Synchronisation für Offline-Einträge
   void _startBackgroundSync() {
-    // Synchronisiere alle 30 Sekunden
+    // Synchronisiere alle 30 Sekunden ausstehende Offline-Einträge
     Future.delayed(const Duration(seconds: 30), () async {
-      await syncPendingEntries();
+      final pendingCount = await _timeService.getPendingEntriesCount();
+      if (pendingCount > 0) {
+        await syncPendingEntries();
+      }
       _startBackgroundSync();
     });
   }

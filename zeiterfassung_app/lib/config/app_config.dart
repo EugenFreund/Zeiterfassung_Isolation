@@ -1,21 +1,18 @@
 class AppConfig {
-  // API Key für Webhook-Authentifizierung
-  // WICHTIG: Niemals den echten Key hier eintragen!
-  // Verwende stattdessen: flutter run --dart-define=API_KEY=dein-key
-  static const String apiKey = String.fromEnvironment(
-    'API_KEY',
-    defaultValue: 'PLACEHOLDER_KEY_NOT_FOR_PRODUCTION',
-  );
-
-  // User ID
-  static const String userId = String.fromEnvironment(
-    'USER_ID',
-    defaultValue: 'DEMO_USER',
-  );
-
+  // Legacy-Konfiguration - wird durch neue ServiceLocator-Architektur ersetzt
+  
   // Debug Mode
   static const bool isDebugMode = bool.fromEnvironment(
     'DEBUG_MODE',
     defaultValue: true,
   );
+  
+  // App-Metadaten
+  static const String appName = 'Zeiterfassung';
+  static const String appVersion = '2.0.0';
+  
+  // Neue Konfiguration erfolgt über:
+  // - EnvironmentConfig für API-URLs
+  // - ServiceLocator für Service-Management
+  // - TokenManager für Authentifizierung
 }

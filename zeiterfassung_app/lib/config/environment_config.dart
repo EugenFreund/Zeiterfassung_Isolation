@@ -1,5 +1,5 @@
 /// Environment-spezifische Konfiguration für verschiedene Deployment-Umgebungen
-/// 
+///
 /// Ermöglicht einfaches Wechseln zwischen lokaler Entwicklung, Staging und Production
 class EnvironmentConfig {
   static const String _currentEnvironment = String.fromEnvironment(
@@ -24,7 +24,7 @@ class EnvironmentConfig {
   static String get apiBaseUrl {
     switch (current) {
       case Environment.development:
-        return 'http://10.0.2.2:5000'; // Android Emulator -> Host System
+        return 'http://10.0.2.2:5000'; // Android Emulator -> Host System (use with adb reverse)
       case Environment.staging:
         return 'https://zeiterfassung-api-staging.azurecontainerapps.io';
       case Environment.production:
@@ -98,7 +98,8 @@ class EnvironmentConfig {
   /// Development-spezifische Features
   static bool get enableMockData => current == Environment.development;
   static bool get enableApiLogging => current == Environment.development;
-  static bool get enablePerformanceMonitoring => current != Environment.production;
+  static bool get enablePerformanceMonitoring =>
+      current != Environment.production;
 
   /// Environment-Checks
   static bool get isDevelopment => current == Environment.development;
@@ -132,8 +133,8 @@ class EnvironmentConfig {
   static bool validateCurrentConfig() {
     try {
       final config = apiConfig;
-      return config.baseUrl.isNotEmpty && 
-             config.connectTimeout.inMilliseconds > 0;
+      return config.baseUrl.isNotEmpty &&
+          config.connectTimeout.inMilliseconds > 0;
     } catch (e) {
       return false;
     }
@@ -142,7 +143,7 @@ class EnvironmentConfig {
   /// Print Configuration Info
   static void printConfigurationInfo() {
     if (!isDebugMode) return;
-    
+
     print('=== Environment Configuration ===');
     print('Environment: ${current.name}');
     print('API URL: $fullApiUrl');
@@ -193,19 +194,10 @@ class ApiConfigData {
 }
 
 /// Verfügbare Umgebungen
-enum Environment {
-  development,
-  staging,
-  production,
-}
+enum Environment { development, staging, production }
 
 /// Logging-Level
-enum LogLevel {
-  debug,
-  info,
-  warning,
-  error,
-}
+enum LogLevel { debug, info, warning, error }
 
 /// Extension für Environment-Enum
 extension EnvironmentExtension on Environment {

@@ -154,10 +154,18 @@ public class TimeEntriesController : ControllerBase
                 });
             }
 
-            _logger.LogInformation("Zeiterfassungseinträge werden abgerufen für Benutzer {UserId}, Zeitraum: {StartDate} - {EndDate}", 
-                userId, startDate, endDate);
+            // DateTime zu UTC konvertieren für PostgreSQL
+            DateTime? startDateUtc = startDate.HasValue 
+                ? DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc) 
+                : null;
+            DateTime? endDateUtc = endDate.HasValue 
+                ? DateTime.SpecifyKind(endDate.Value, DateTimeKind.Utc) 
+                : null;
 
-            var timeEntries = await _timeEntryService.GetUserTimeEntriesAsync(userId, startDate, endDate);
+            _logger.LogInformation("Zeiterfassungseinträge werden abgerufen für Benutzer {UserId}, Zeitraum: {StartDate} - {EndDate}", 
+                userId, startDateUtc, endDateUtc);
+
+            var timeEntries = await _timeEntryService.GetUserTimeEntriesAsync(userId, startDateUtc, endDateUtc);
             var responses = _mapper.Map<List<TimeEntryResponse>>(timeEntries);
 
             return Ok(new TimeEntriesResponse
@@ -264,10 +272,15 @@ public class TimeEntriesController : ControllerBase
                 });
             }
 
-            _logger.LogInformation("Letzter Zeiterfassungseintrag wird abgerufen für Benutzer {UserId}, Arbeitstag: {WorkDate}", 
-                userId, workDate);
+            // DateTime zu UTC konvertieren für PostgreSQL
+            DateTime? workDateUtc = workDate.HasValue 
+                ? DateTime.SpecifyKind(workDate.Value, DateTimeKind.Utc) 
+                : null;
 
-            var timeEntry = await _timeEntryService.GetLastTimeEntryAsync(userId, workDate);
+            _logger.LogInformation("Letzter Zeiterfassungseintrag wird abgerufen für Benutzer {UserId}, Arbeitstag: {WorkDate}", 
+                userId, workDateUtc);
+
+            var timeEntry = await _timeEntryService.GetLastTimeEntryAsync(userId, workDateUtc);
             if (timeEntry == null)
             {
                 return Ok(new ApiResponse<TimeEntryResponse?>
@@ -322,7 +335,11 @@ public class TimeEntriesController : ControllerBase
                 });
             }
 
-            if (startDate >= endDate)
+            // DateTime zu UTC konvertieren für PostgreSQL
+            var startDateUtc = DateTime.SpecifyKind(startDate, DateTimeKind.Utc);
+            var endDateUtc = DateTime.SpecifyKind(endDate, DateTimeKind.Utc);
+
+            if (startDateUtc >= endDateUtc)
             {
                 return BadRequest(new ApiResponse<object>
                 {
@@ -332,9 +349,9 @@ public class TimeEntriesController : ControllerBase
             }
 
             _logger.LogInformation("Zeiterfassungsstatistiken werden abgerufen für Benutzer {UserId}, Zeitraum: {StartDate} - {EndDate}", 
-                userId, startDate, endDate);
+                userId, startDateUtc, endDateUtc);
 
-            var statistics = await _timeEntryService.GetTimeEntryStatisticsAsync(userId, startDate, endDate);
+            var statistics = await _timeEntryService.GetTimeEntryStatisticsAsync(userId, startDateUtc, endDateUtc);
 
             return Ok(new ApiResponse<TimeEntryStatistics>
             {
@@ -378,10 +395,13 @@ public class TimeEntriesController : ControllerBase
                 });
             }
 
+            // DateTime zu UTC konvertieren für PostgreSQL
+            var timestampUtc = DateTime.SpecifyKind(timestamp, DateTimeKind.Utc);
+
             _logger.LogInformation("Zeiterfassungssequenz wird validiert für Benutzer {UserId}, Typ: {EntryType}", 
                 userId, entryType);
 
-            var validationResult = await _timeEntryService.ValidateTimeEntrySequenceAsync(userId, entryType, timestamp);
+            var validationResult = await _timeEntryService.ValidateTimeEntrySequenceAsync(userId, entryType, timestampUtc);
 
             return Ok(new ApiResponse<object>
             {

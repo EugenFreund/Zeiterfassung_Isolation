@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "KG8f3fHOGVk=",
+  "dgSpecHash": "juLrIMgUw1Q=",
   "success": true,
-  "projectFilePath": "C:\\Apps\\Zeiterfassung_Isolation\\zeiterfassung_api\\ZeiterfassungApi.csproj",
+  "projectFilePath": "c:\\Apps\\Zeiterfassung_Isolation\\zeiterfassung_api\\ZeiterfassungApi.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\EFREUND\\.nuget\\packages\\asp.versioning.abstractions\\8.0.0\\asp.versioning.abstractions.8.0.0.nupkg.sha512",
     "C:\\Users\\EFREUND\\.nuget\\packages\\asp.versioning.http\\8.0.0\\asp.versioning.http.8.0.0.nupkg.sha512",
@@ -108,5 +108,15 @@
     "C:\\Users\\EFREUND\\.nuget\\packages\\system.threading.channels\\7.0.0\\system.threading.channels.7.0.0.nupkg.sha512",
     "C:\\Users\\EFREUND\\.nuget\\packages\\yamldotnet\\15.1.0\\yamldotnet.15.1.0.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1900",
+      "level": "Warning",
+      "message": "Error occurred while getting package vulnerability data: Unable to load the service index for source https://devops.computacenter.io/tfs/INVENTOXNG/Inventox/_packaging/Inventox/nuget/v3/index.json.",
+      "projectPath": "c:\\Apps\\Zeiterfassung_Isolation\\zeiterfassung_api\\ZeiterfassungApi.csproj",
+      "warningLevel": 1,
+      "filePath": "c:\\Apps\\Zeiterfassung_Isolation\\zeiterfassung_api\\ZeiterfassungApi.csproj",
+      "targetGraphs": []
+    }
+  ]
 }

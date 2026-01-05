@@ -84,24 +84,18 @@ class AdminDashboardResponse {
 class AdminDashboardData {
   final int totalUsers;
   final int activeUsers;
-  final int unverifiedUsers;
+  final int usersNeedingPasswordReset;
   final int totalTimeEntries;
-  final int timeEntriesToday;
-  final int timeEntriesThisWeek;
-  final int timeEntriesThisMonth;
-  final List<UserActivitySummary> recentActivity;
-  final DateTime generatedAt;
+  final int todayTimeEntries;
+  final List<RecentActivityItem> recentActivity;
 
   AdminDashboardData({
     required this.totalUsers,
     required this.activeUsers,
-    required this.unverifiedUsers,
+    required this.usersNeedingPasswordReset,
     required this.totalTimeEntries,
-    required this.timeEntriesToday,
-    required this.timeEntriesThisWeek,
-    required this.timeEntriesThisMonth,
+    required this.todayTimeEntries,
     required this.recentActivity,
-    required this.generatedAt,
   });
 
   /// Anzahl inaktiver Benutzer
@@ -110,31 +104,28 @@ class AdminDashboardData {
   /// Prozentsatz aktiver Benutzer
   double get activeUserPercentage => totalUsers > 0 ? (activeUsers / totalUsers) * 100 : 0.0;
 
-  /// Prozentsatz unverifizierter Benutzer
-  double get unverifiedUserPercentage => totalUsers > 0 ? (unverifiedUsers / totalUsers) * 100 : 0.0;
+  /// Prozentsatz der Benutzer, die Passwort-Reset benötigen
+  double get passwordResetPercentage => totalUsers > 0 ? (usersNeedingPasswordReset / totalUsers) * 100 : 0.0;
 
   /// Durchschnittliche Zeiteinträge pro Benutzer
   double get averageTimeEntriesPerUser => activeUsers > 0 ? totalTimeEntries / activeUsers : 0.0;
+
+
 
   /// Erstellt AdminDashboardData aus JSON
   factory AdminDashboardData.fromJson(Map<String, dynamic> json) {
     final recentActivityJson = json['recentActivity'] as List<dynamic>? ?? [];
     final recentActivity = recentActivityJson
-        .map((item) => UserActivitySummary.fromJson(item as Map<String, dynamic>))
+        .map((item) => RecentActivityItem.fromJson(item as Map<String, dynamic>))
         .toList();
 
     return AdminDashboardData(
       totalUsers: json['totalUsers'] as int? ?? 0,
       activeUsers: json['activeUsers'] as int? ?? 0,
-      unverifiedUsers: json['unverifiedUsers'] as int? ?? 0,
+      usersNeedingPasswordReset: json['usersNeedingPasswordReset'] as int? ?? 0,
       totalTimeEntries: json['totalTimeEntries'] as int? ?? 0,
-      timeEntriesToday: json['timeEntriesToday'] as int? ?? 0,
-      timeEntriesThisWeek: json['timeEntriesThisWeek'] as int? ?? 0,
-      timeEntriesThisMonth: json['timeEntriesThisMonth'] as int? ?? 0,
+      todayTimeEntries: json['todayTimeEntries'] as int? ?? 0,
       recentActivity: recentActivity,
-      generatedAt: json['generatedAt'] != null
-          ? DateTime.parse(json['generatedAt'] as String)
-          : DateTime.now(),
     );
   }
 
@@ -143,42 +134,39 @@ class AdminDashboardData {
     return {
       'totalUsers': totalUsers,
       'activeUsers': activeUsers,
-      'unverifiedUsers': unverifiedUsers,
+      'usersNeedingPasswordReset': usersNeedingPasswordReset,
       'totalTimeEntries': totalTimeEntries,
-      'timeEntriesToday': timeEntriesToday,
-      'timeEntriesThisWeek': timeEntriesThisWeek,
-      'timeEntriesThisMonth': timeEntriesThisMonth,
+      'todayTimeEntries': todayTimeEntries,
       'recentActivity': recentActivity.map((e) => e.toJson()).toList(),
-      'generatedAt': generatedAt.toIso8601String(),
     };
   }
 
   @override
   String toString() {
-    return 'AdminDashboardData(totalUsers: $totalUsers, activeUsers: $activeUsers, totalTimeEntries: $totalTimeEntries)';
+    return 'AdminDashboardData(totalUsers: $totalUsers, activeUsers: $activeUsers, totalTimeEntries: $totalTimeEntries, todayTimeEntries: $todayTimeEntries)';
   }
 }
 
-/// Zusammenfassung der Benutzeraktivität
-class UserActivitySummary {
+/// Aktuelle Aktivitätseintrag aus der API
+class RecentActivityItem {
+  final String type;
   final String userId;
-  final String fullName;
-  final DateTime lastActivity;
-  final int timeEntriesToday;
-  final String activityType;
+  final String userName;
+  final String description;
+  final DateTime timestamp;
 
-  UserActivitySummary({
+  RecentActivityItem({
+    required this.type,
     required this.userId,
-    required this.fullName,
-    required this.lastActivity,
-    required this.timeEntriesToday,
-    required this.activityType,
+    required this.userName,
+    required this.description,
+    required this.timestamp,
   });
 
-  /// Formatierte letzte Aktivität
-  String get formattedLastActivity {
+  /// Formatierte Zeit seit der Aktivität
+  String get formattedTimestamp {
     final now = DateTime.now();
-    final difference = now.difference(lastActivity);
+    final difference = now.difference(timestamp);
     
     if (difference.inMinutes < 60) {
       return 'vor ${difference.inMinutes} Min';
@@ -189,32 +177,33 @@ class UserActivitySummary {
     }
   }
 
-  /// Erstellt UserActivitySummary aus JSON
-  factory UserActivitySummary.fromJson(Map<String, dynamic> json) {
-    return UserActivitySummary(
+  /// Erstellt RecentActivityItem aus JSON
+  factory RecentActivityItem.fromJson(Map<String, dynamic> json) {
+    return RecentActivityItem(
+      type: json['type'] as String? ?? '',
       userId: json['userId'] as String? ?? '',
-      fullName: json['fullName'] as String? ?? '',
-      lastActivity: json['lastActivity'] != null
-          ? DateTime.parse(json['lastActivity'] as String)
+      userName: json['userName'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      timestamp: json['timestamp'] != null
+          ? DateTime.parse(json['timestamp'] as String)
           : DateTime.now(),
-      timeEntriesToday: json['timeEntriesToday'] as int? ?? 0,
-      activityType: json['activityType'] as String? ?? '',
     );
   }
 
   /// Konvertiert zu JSON
   Map<String, dynamic> toJson() {
     return {
+      'type': type,
       'userId': userId,
-      'fullName': fullName,
-      'lastActivity': lastActivity.toIso8601String(),
-      'timeEntriesToday': timeEntriesToday,
-      'activityType': activityType,
+      'userName': userName,
+      'description': description,
+      'timestamp': timestamp.toIso8601String(),
     };
   }
 
   @override
   String toString() {
-    return 'UserActivitySummary(userId: $userId, fullName: $fullName, lastActivity: $lastActivity, timeEntriesToday: $timeEntriesToday)';
+    return 'RecentActivityItem(type: $type, userId: $userId, userName: $userName, description: $description, timestamp: $timestamp)';
   }
 }
+

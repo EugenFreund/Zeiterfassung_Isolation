@@ -133,11 +133,11 @@ class TimeEntryService {
       final queryParameters = <String, dynamic>{};
       
       if (startDate != null) {
-        queryParameters['startDate'] = startDate.toIso8601String().split('T')[0];
+        queryParameters['startDate'] = startDate.toUtc().toIso8601String().split('T')[0];
       }
       
       if (endDate != null) {
-        queryParameters['endDate'] = endDate.toIso8601String().split('T')[0];
+        queryParameters['endDate'] = endDate.toUtc().toIso8601String().split('T')[0];
       }
       
       if (limit != null && limit > 0) {
@@ -309,11 +309,11 @@ class TimeEntryService {
       final queryParameters = <String, dynamic>{};
       
       if (startDate != null) {
-        queryParameters['startDate'] = startDate.toIso8601String().split('T')[0];
+        queryParameters['startDate'] = startDate.toUtc().toIso8601String().split('T')[0];
       }
       
       if (endDate != null) {
-        queryParameters['endDate'] = endDate.toIso8601String().split('T')[0];
+        queryParameters['endDate'] = endDate.toUtc().toIso8601String().split('T')[0];
       }
 
       _logger.i('Sende TimeEntryStatistics-Request an API: ${ApiEndpoints.timeEntryStatistics}');

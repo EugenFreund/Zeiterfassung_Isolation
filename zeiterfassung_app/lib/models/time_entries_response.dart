@@ -32,7 +32,10 @@ class TimeEntriesResponse {
   int get currentPageCount => entries.length;
 
   /// Gesamtanzahl der Seiten
-  int get totalPages => (totalCount / pageSize).ceil();
+  int get totalPages {
+    if (pageSize <= 0) return 1;
+    return (totalCount / pageSize).ceil();
+  }
 
   /// Prüft ob Daten vorhanden sind
   bool get hasData => success && entries.isNotEmpty;
@@ -45,22 +48,42 @@ class TimeEntriesResponse {
 
   /// Erstellt TimeEntriesResponse aus JSON
   factory TimeEntriesResponse.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] as Map<String, dynamic>? ?? {};
-    final entriesJson = data['entries'] as List<dynamic>? ?? [];
+    // Check if this is wrapped in a data object or direct response
+    List<dynamic> entriesJson;
+    Map<String, dynamic> dataSource;
+    
+    if (json.containsKey('data') && json['data'] is Map<String, dynamic>) {
+      // Wrapped format: { "success": true, "data": { "entries": [...] } }
+      dataSource = json['data'] as Map<String, dynamic>;
+      entriesJson = dataSource['entries'] as List<dynamic>? ?? [];
+    } else if (json.containsKey('timeEntries')) {
+      // Direct format: { "success": true, "timeEntries": [...] }
+      dataSource = json;
+      entriesJson = json['timeEntries'] as List<dynamic>? ?? [];
+    } else {
+      // Fallback: empty response
+      dataSource = {};
+      entriesJson = [];
+    }
     
     final entries = entriesJson
         .map((item) => TimeEntryResponseNew.fromJson(item as Map<String, dynamic>))
         .toList();
 
+    // Sichere Werte für pageSize und pageNumber
+    final pageSize = (dataSource['pageSize'] as int? ?? entries.length).clamp(1, 1000);
+    final pageNumber = (dataSource['pageNumber'] as int? ?? 1).clamp(1, 999999);
+    final totalCount = (dataSource['totalCount'] as int? ?? entries.length).clamp(0, 999999);
+
     return TimeEntriesResponse(
       success: json['success'] as bool? ?? false,
       message: json['message'] as String? ?? '',
       entries: entries,
-      totalCount: data['totalCount'] as int? ?? entries.length,
-      pageNumber: data['pageNumber'] as int? ?? 1,
-      pageSize: data['pageSize'] as int? ?? entries.length,
-      hasNextPage: data['hasNextPage'] as bool? ?? false,
-      hasPreviousPage: data['hasPreviousPage'] as bool? ?? false,
+      totalCount: totalCount,
+      pageNumber: pageNumber,
+      pageSize: pageSize,
+      hasNextPage: dataSource['hasNextPage'] as bool? ?? false,
+      hasPreviousPage: dataSource['hasPreviousPage'] as bool? ?? false,
       errorMessage: json['errorMessage'] as String?,
       errorCode: json['errorCode'] as String?,
     );

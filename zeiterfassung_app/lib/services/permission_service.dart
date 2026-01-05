@@ -1,92 +1,97 @@
-import '../models/user_profile.dart';
 import '../models/auth_state.dart';
-import 'role_service.dart';
+import '../config/service_locator.dart';
+import 'auth_service.dart';
 
 /// Service für umfassende Berechtigungsprüfung
 /// 
-/// Erweitert den RoleService um spezifische Permission-Checks
+/// Verwendet den AuthService für moderne JWT-basierte Berechtigungsprüfung
 /// für verschiedene Admin-Features und UI-Komponenten
 class PermissionService {
-  final RoleService _roleService = RoleService();
+  AuthService get _authService => ServiceLocator.get<AuthService>();
 
   /// Admin-Berechtigungen
   
   /// Prüft ob der Benutzer die Benutzerverwaltung aufrufen kann
-  bool canAccessUserManagement(UserProfile? profile) {
-    return _roleService.isAdmin(profile);
+  Future<bool> canAccessUserManagement() async {
+    return await _authService.hasPermissionFor('admin_users');
   }
 
   /// Prüft ob der Benutzer neue Benutzer erstellen kann
-  bool canCreateUsers(UserProfile? profile) {
-    return _roleService.isAdmin(profile);
+  Future<bool> canCreateUsers() async {
+    return await _authService.hasPermissionFor('create_user');
   }
 
   /// Prüft ob der Benutzer Passwörter zurücksetzen kann
-  bool canResetPasswords(UserProfile? profile) {
-    return _roleService.isAdmin(profile);
+  Future<bool> canResetPasswords() async {
+    return await _authService.hasPermissionFor('reset_password');
   }
 
   /// Prüft ob der Benutzer alle Benutzer anzeigen kann
-  bool canViewAllUsers(UserProfile? profile) {
-    return _roleService.isAdmin(profile);
+  Future<bool> canViewAllUsers() async {
+    return await _authService.hasPermissionFor('admin_users');
   }
 
   /// Prüft ob der Benutzer Admin-APIs aufrufen kann
-  bool canCallAdminAPIs(UserProfile? profile) {
-    return _roleService.isAdmin(profile);
+  Future<bool> canCallAdminAPIs() async {
+    return await _authService.hasPermissionFor('admin');
   }
 
   /// UI-Berechtigungen
 
   /// Prüft ob der Admin-Tab angezeigt werden soll
-  bool shouldShowAdminTab(UserProfile? profile) {
-    return _roleService.canAccessAdminFeatures(profile);
+  Future<bool> shouldShowAdminTab() async {
+    return await _authService.isCurrentUserAdmin();
   }
 
   /// Prüft ob Admin-Menüpunkte angezeigt werden sollen
-  bool shouldShowAdminMenuItems(UserProfile? profile) {
-    return _roleService.canAccessAdminFeatures(profile);
+  Future<bool> shouldShowAdminMenuItems() async {
+    return await _authService.isCurrentUserAdmin();
   }
 
   /// Prüft ob der Benutzer Admin-Dialoge öffnen kann
-  bool canOpenAdminDialogs(UserProfile? profile) {
-    return _roleService.isAdmin(profile);
+  Future<bool> canOpenAdminDialogs() async {
+    return await _authService.isCurrentUserAdmin();
   }
 
   /// Sicherheitsprüfungen
 
   /// Validiert eine Admin-Aktion vor der Ausführung
   /// 
-  /// [profile] Das Benutzerprofil
   /// [action] Die auszuführende Aktion
   /// Gibt einen PermissionResult zurück
-  PermissionResult validateAdminAction(UserProfile? profile, AdminAction action) {
-    if (profile == null) {
+  Future<PermissionResult> validateAdminAction(AdminAction action) async {
+    final isAuthenticated = await _authService.isAuthenticated();
+    if (!isAuthenticated) {
       return PermissionResult.denied('Benutzer nicht angemeldet');
     }
 
-    if (!_roleService.isAdmin(profile)) {
+    final isAdmin = await _authService.isCurrentUserAdmin();
+    if (!isAdmin) {
       return PermissionResult.denied('Admin-Berechtigung erforderlich');
     }
 
     switch (action) {
       case AdminAction.createUser:
-        return canCreateUsers(profile) 
+        final canCreate = await canCreateUsers();
+        return canCreate 
           ? PermissionResult.allowed()
           : PermissionResult.denied('Keine Berechtigung zum Erstellen von Benutzern');
       
       case AdminAction.resetPassword:
-        return canResetPasswords(profile)
+        final canReset = await canResetPasswords();
+        return canReset
           ? PermissionResult.allowed()
           : PermissionResult.denied('Keine Berechtigung zum Zurücksetzen von Passwörtern');
       
       case AdminAction.viewUsers:
-        return canViewAllUsers(profile)
+        final canView = await canViewAllUsers();
+        return canView
           ? PermissionResult.allowed()
           : PermissionResult.denied('Keine Berechtigung zum Anzeigen aller Benutzer');
       
       case AdminAction.accessUserManagement:
-        return canAccessUserManagement(profile)
+        final canAccess = await canAccessUserManagement();
+        return canAccess
           ? PermissionResult.allowed()
           : PermissionResult.denied('Keine Berechtigung für Benutzerverwaltung');
     }
@@ -96,24 +101,24 @@ class PermissionService {
   /// 
   /// [authState] Der aktuelle Authentifizierungsstatus
   /// [action] Die zu prüfende Aktion
-  PermissionResult checkPermission(AuthState authState, AdminAction action) {
+  Future<PermissionResult> checkPermission(AuthState authState, AdminAction action) async {
     if (!authState.isAuthenticated) {
       return PermissionResult.denied('Benutzer nicht angemeldet');
     }
 
-    return validateAdminAction(authState.profile, action);
+    return await validateAdminAction(action);
   }
 
   /// Hilfsmethoden für schnelle Checks
 
   /// Schnelle Prüfung ob der Benutzer Admin ist
-  bool isUserAdmin(UserProfile? profile) {
-    return _roleService.isAdmin(profile);
+  Future<bool> isUserAdmin() async {
+    return await _authService.isCurrentUserAdmin();
   }
 
   /// Schnelle Prüfung ob der Benutzer Admin-Features nutzen kann
-  bool canUserAccessAdminFeatures(UserProfile? profile) {
-    return _roleService.canAccessAdminFeatures(profile);
+  Future<bool> canUserAccessAdminFeatures() async {
+    return await _authService.isCurrentUserAdmin();
   }
 
   /// Gibt eine benutzerfreundliche Fehlermeldung für fehlende Berechtigungen zurück

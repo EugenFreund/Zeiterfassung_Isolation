@@ -72,7 +72,7 @@ class CreateTimeEntryRequest {
   Map<String, dynamic> toJson() {
     return {
       'entryType': entryType.trim(),
-      'timestamp': timestamp.toIso8601String(),
+      'timestamp': timestamp.toUtc().toIso8601String(),
       'notes': notes?.trim(),
       'locationInfo': locationInfo?.toJson(),
       'deviceInfo': deviceInfo?.trim(),

@@ -1,57 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'config/app_config.dart';
-import 'config/secrets.dart';
-import 'config/app_initializer.dart';
+
+import 'config/service_locator.dart';
 import 'providers/app_state_notifier.dart';
 import 'providers/auth_state_notifier.dart';
 import 'services/storage_service.dart';
 import 'services/gps_service.dart';
-import 'services/network_service.dart';
 import 'services/time_service.dart';
 import 'services/auth_service.dart';
 import 'services/admin_service.dart';
 import 'services/profile_service.dart';
-import 'services/role_service.dart';
+import 'services/time_entry_service.dart';
 import 'widgets/app_navigator.dart';
-import 'config/service_locator.dart';
-
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialisiere neue ServiceLocator-basierte Architektur parallel zur bestehenden
-  await AppInitializer.initializeNewArchitecture();
+  // Initialisiere neue REST API Architektur
+  await ServiceLocator.setup();
 
-  // Initialisiere bestehende Services (temporär beibehalten für Kompatibilität)
+  // Initialisiere lokale Services
   final storageService = await StorageService.create();
   final gpsService = GPSService();
 
   // Fordere GPS-Berechtigungen beim Start an
   await gpsService.requestPermissions();
 
-  // Initialisiere Auth-Services (temporär vereinfacht)
-  // final secureStorageService = SecureStorageService(); // Temporär auskommentiert
-  final networkService = NetworkService(
-    zeiterfassungkUrl: Secrets.zeiterfassungkUrl,
-    apiKey: Secrets.apiKey,
-    verifyUserUrl: Secrets.verifyUserUrl,
-    setPasswordUrl: Secrets.setPasswordUrl,
-    userCheckUrl: Secrets.userCheckUrl,
-    userLoginUrl: Secrets.userLoginUrl,
-    getTimeEntriesUrl: Secrets.getTimeEntriesUrl,
-    getAllUsersUrl: Secrets.getAllUsersUrl,
-    resetPasswordUrl: Secrets.resetPasswordUrl,
-    createUserUrl: Secrets.createUserUrl,
-  );
-
   // Verwende neue Services aus ServiceLocator
   final authService = ServiceLocator.get<AuthService>();
   final adminService = ServiceLocator.get<AdminService>();
-  final roleService = RoleService();
+  final timeEntryService = ServiceLocator.get<TimeEntryService>();
+  final profileService = ServiceLocator.get<ProfileService>();
 
   // AuthStateNotifier mit neuen Services
-  final profileService = ServiceLocator.get<ProfileService>();
   final authStateNotifier = AuthStateNotifier(
     authService: authService,
     profileService: profileService,
@@ -59,14 +40,14 @@ void main() async {
 
   await authStateNotifier.initialize();
 
-  // TimeService mit vereinfachter Konfiguration
+  // TimeService mit neuer API-Integration
   final timeService = TimeService(
     storageService: storageService,
     gpsService: gpsService,
-    networkService: networkService,
-    getUserId: () {
-      // Temporär statische userId verwenden
-      return AppConfig.userId;
+    timeEntryService: timeEntryService,
+    getUserId: () async {
+      final userClaims = await authService.getCurrentUserProfile();
+      return userClaims?.userId ?? '';
     },
   );
 
@@ -85,7 +66,7 @@ void main() async {
       authStateNotifier: authStateNotifier,
       authService: authService,
       adminService: adminService,
-      roleService: roleService,
+      timeEntryService: timeEntryService,
     ),
   );
 }
@@ -95,7 +76,7 @@ class MyApp extends StatelessWidget {
   final AuthStateNotifier authStateNotifier;
   final AuthService authService;
   final AdminService adminService;
-  final RoleService roleService;
+  final TimeEntryService timeEntryService;
 
   const MyApp({
     super.key,
@@ -103,7 +84,7 @@ class MyApp extends StatelessWidget {
     required this.authStateNotifier,
     required this.authService,
     required this.adminService,
-    required this.roleService,
+    required this.timeEntryService,
   });
 
   @override
@@ -114,7 +95,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: appStateNotifier),
         Provider.value(value: authService),
         Provider.value(value: adminService),
-        Provider.value(value: roleService),
+        Provider.value(value: timeEntryService),
       ],
       child: MaterialApp(
         title: 'Zeiterfassung',

@@ -4,7 +4,7 @@ import '../models/work_status.dart';
 import '../models/action_type.dart';
 import '../providers/app_state_notifier.dart';
 import '../providers/auth_state_notifier.dart';
-import '../services/role_service.dart';
+import '../services/auth_service.dart';
 import '../utils/error_handler.dart';
 import '../utils/error_message_mapper.dart';
 import 'action_button.dart';
@@ -22,9 +22,10 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, SessionExpiryMixin {
+class _MainScreenState extends State<MainScreen>
+    with TickerProviderStateMixin, SessionExpiryMixin {
   TabController? _tabController;
-  late final RoleService _roleService;
+  late final AuthService _authService;
   bool _isAdmin = false;
   bool _isInitialized = false;
 
@@ -38,9 +39,9 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_isInitialized) {
-      _roleService = Provider.of<RoleService>(context, listen: false);
+      _authService = Provider.of<AuthService>(context, listen: false);
       _checkUserRoleAndInitializeTabs();
-      
+
       // Starte Session-Überwachung für zusätzliche Sicherheit
       setupSessionExpiryHandling(
         onWarning: () {
@@ -51,17 +52,21 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
           context.read<AuthStateNotifier>().logout();
         },
       );
-      
+
       _isInitialized = true;
     }
   }
 
   /// Prüft die Benutzerrolle und initialisiert den TabController entsprechend
-  void _checkUserRoleAndInitializeTabs() {
-    final authState = context.read<AuthStateNotifier>().state;
+  void _checkUserRoleAndInitializeTabs() async {
     final wasAdmin = _isAdmin;
-    _isAdmin = _roleService.canAccessAdminFeatures(authState.profile);
     
+    try {
+      _isAdmin = await _authService.isCurrentUserAdmin();
+    } catch (e) {
+      _isAdmin = false;
+    }
+
     // TabController nur neu erstellen wenn sich die Admin-Berechtigung geändert hat
     if (_tabController == null || wasAdmin != _isAdmin) {
       _tabController?.dispose();
@@ -71,6 +76,11 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
         tabCount++;
       }
       _tabController = TabController(length: tabCount, vsync: this);
+      
+      // UI aktualisieren wenn sich die Tabs geändert haben
+      if (mounted && wasAdmin != _isAdmin) {
+        setState(() {});
+      }
     }
   }
 
@@ -83,58 +93,45 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
   /// Erstellt die Tab-Liste basierend auf der Benutzerrolle
   List<Tab> _buildTabs() {
     final tabs = <Tab>[];
-    
+
     // Admin-Tab als erstes (nur für Administratoren)
     if (_isAdmin) {
-      tabs.add(const Tab(
-        icon: Icon(Icons.admin_panel_settings),
-        text: 'Admin',
-      ));
+      tabs.add(
+        const Tab(icon: Icon(Icons.admin_panel_settings), text: 'Admin'),
+      );
     }
-    
+
     // Standard-Tabs
     tabs.addAll([
-      const Tab(
-        icon: Icon(Icons.access_time),
-        text: 'Stempeln',
-      ),
-      const Tab(
-        icon: Icon(Icons.list),
-        text: 'Übersicht',
-      ),
+      const Tab(icon: Icon(Icons.access_time), text: 'Stempeln'),
+      const Tab(icon: Icon(Icons.list), text: 'Übersicht'),
     ]);
-    
+
     // Debug-Tab in Development-Umgebung
     if (EnvironmentConfig.current.isDevelopment) {
-      tabs.add(const Tab(
-        icon: Icon(Icons.bug_report),
-        text: 'Debug',
-      ));
+      tabs.add(const Tab(icon: Icon(Icons.bug_report), text: 'Debug'));
     }
-    
+
     return tabs;
   }
 
   /// Erstellt die TabView-Liste basierend auf der Benutzerrolle
   List<Widget> _buildTabViews() {
     final views = <Widget>[];
-    
+
     // Admin-Screen als erstes (nur für Administratoren)
     if (_isAdmin) {
       views.add(const AdminScreen());
     }
-    
+
     // Standard-Views
-    views.addAll([
-      _buildTimeTrackingTab(),
-      const TimeOverviewScreen(),
-    ]);
-    
+    views.addAll([_buildTimeTrackingTab(), const TimeOverviewScreen()]);
+
     // Debug-Screen in Development-Umgebung
     if (EnvironmentConfig.current.isDevelopment) {
       views.add(const DebugScreen());
     }
-    
+
     return views;
   }
 
@@ -142,24 +139,13 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
   Widget build(BuildContext context) {
     // Sicherstellen, dass TabController initialisiert ist
     if (_tabController == null) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Consumer<AuthStateNotifier>(
       builder: (context, authNotifier, child) {
-        // Prüfe ob sich die Rolle geändert hat und TabController aktualisiert werden muss
-        final currentIsAdmin = _roleService.canAccessAdminFeatures(authNotifier.state.profile);
-        if (currentIsAdmin != _isAdmin) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            setState(() {
-              _checkUserRoleAndInitializeTabs();
-            });
-          });
-        }
+        // ENTFERNT: Wiederholte Admin-Checks bei jedem Build
+        // Die Admin-Rolle wird nur einmal in didChangeDependencies geprüft
 
         return Scaffold(
           appBar: AppBar(
@@ -186,10 +172,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
                 ],
               ),
             ],
-            bottom: TabBar(
-              controller: _tabController!,
-              tabs: _buildTabs(),
-            ),
+            bottom: TabBar(controller: _tabController!, tabs: _buildTabs()),
           ),
           body: TabBarView(
             controller: _tabController!,
@@ -206,9 +189,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
         final state = notifier.state;
 
         if (state.isLoading) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
         }
 
         return Center(
@@ -228,7 +209,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
               ],
 
               // Zeige ausstehende Einträge
-              if (state.pendingEntries.isNotEmpty) ...[
+              if (state.pendingEntriesCount > 0) ...[
                 Container(
                   margin: const EdgeInsets.all(16),
                   padding: const EdgeInsets.all(12),
@@ -242,7 +223,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
                       const Icon(Icons.cloud_off, color: Colors.orange),
                       const SizedBox(width: 8),
                       Text(
-                        '${state.pendingEntries.length} Einträge warten auf Synchronisation',
+                        '${state.pendingEntriesCount} Einträge warten auf Synchronisation',
                         style: const TextStyle(color: Colors.orange),
                       ),
                     ],
@@ -269,7 +250,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
       await action();
     } catch (error) {
       if (!mounted) return;
-      
+
       // Prüfe ob es sich um einen 401-Fehler handelt
       if (ErrorMessageMapper.requiresLogout(error)) {
         AdminErrorHandler.handle401Response(context);
@@ -318,7 +299,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin, 
           title: ActionType.start.displayName,
           size: ButtonSize.large,
           onPressed: () => _handleActionWithErrorHandling(
-            context, 
+            context,
             () => notifier.recordAction(ActionType.start),
           ),
         );

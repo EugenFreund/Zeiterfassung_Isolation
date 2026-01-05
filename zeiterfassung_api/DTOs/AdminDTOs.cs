@@ -24,7 +24,6 @@ public class CreateUserRequest
 
 public class UpdateUserRequest
 {
-    [Required(ErrorMessage = "Benutzer-ID ist erforderlich")]
     [JsonPropertyName("userId")]
     public string UserId { get; set; } = string.Empty;
     

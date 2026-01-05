@@ -29,7 +29,7 @@ class AdminService {
   /// Implementiert GET /api/v1/admin/users
   Future<List<AdminUserResponse>> getAllUsers() async {
     try {
-      _logger.d('AdminService.getAllUsers() - Lade alle Benutzer');
+      // Entfernt: Zu häufige Debug-Logs
       
       // Use a wrapper class to handle the response parsing
       final response = await _apiClient.get<Map<String, dynamic>>(
@@ -79,9 +79,6 @@ class AdminService {
     bool isActivated = true,
   }) async {
     try {
-      _logger.d('AdminService.createUser() - Erstelle Benutzer: $firstName $lastName');
-      
-      // Request-Objekt erstellen und validieren
       final request = CreateUserRequestNew(
         firstName: firstName,
         lastName: lastName,
@@ -100,11 +97,13 @@ class AdminService {
         );
       }
       
-      final response = await _apiClient.post<CreateUserResponseNew>(
+      final rawResponse = await _apiClient.post<Map<String, dynamic>>(
         ApiEndpoints.adminUsers,
         data: request.toJson(),
-        responseType: CreateUserResponseNew.fromJson,
+        responseType: (json) => json,
       );
+      
+      final response = CreateUserResponseNew.fromJson(rawResponse);
       
       if (response.isSuccessful) {
         _logger.i('AdminService.createUser() - Benutzer erfolgreich erstellt: ${response.userId}');
@@ -352,17 +351,58 @@ class AdminService {
     try {
       _logger.d('AdminService.getDashboardStatistics() - Lade Dashboard-Statistiken');
       
-      final response = await _apiClient.get<AdminDashboardResponse>(
+      // Get raw response first to handle the ApiResponse wrapper
+      final rawResponse = await _apiClient.get<Map<String, dynamic>>(
         ApiEndpoints.adminDashboard,
-        responseType: AdminDashboardResponse.fromJson,
+        responseType: (json) => json,
       );
       
-      if (response.hasData) {
-        _logger.i('AdminService.getDashboardStatistics() - Dashboard-Statistiken erfolgreich geladen');
-      } else {
-        _logger.w('AdminService.getDashboardStatistics() - Keine Dashboard-Daten erhalten: ${response.errorMessage}');
+      // Debug: Log the actual API response (can be removed in production)
+      _logger.d('AdminService.getDashboardStatistics() - Raw API Response received');
+      
+      // Check if this is wrapped in ApiResponse or direct dashboard data
+      Map<String, dynamic>? dashboardData;
+      String message = '';
+      
+      if (rawResponse.containsKey('success') && rawResponse.containsKey('data')) {
+        // This is wrapped in ApiResponse<AdminDashboardResponse>
+        final success = rawResponse['success'] as bool? ?? false;
+        message = rawResponse['message'] as String? ?? '';
+        final errorMessage = rawResponse['errorMessage'] as String?;
+        
+        _logger.d('AdminService.getDashboardStatistics() - ApiResponse wrapper detected: success=$success');
+        
+        if (!success) {
+          _logger.w('AdminService.getDashboardStatistics() - API-Fehler: $errorMessage');
+          return AdminDashboardResponse.error(
+            errorMessage: errorMessage ?? 'Unbekannter Fehler beim Laden der Dashboard-Statistiken',
+          );
+        }
+        
+        dashboardData = rawResponse['data'] as Map<String, dynamic>?;
+      } else if (rawResponse.containsKey('totalUsers')) {
+        // This is direct dashboard data (no wrapper)
+        _logger.d('AdminService.getDashboardStatistics() - Direct dashboard data detected');
+        dashboardData = rawResponse;
+        message = 'Dashboard-Daten erfolgreich geladen';
       }
       
+      if (dashboardData == null) {
+        _logger.w('AdminService.getDashboardStatistics() - Keine Dashboard-Daten erhalten');
+        _logger.w('AdminService.getDashboardStatistics() - Available keys: ${rawResponse.keys.toList()}');
+        return AdminDashboardResponse.error(
+          errorMessage: 'Keine Dashboard-Daten in der API-Antwort gefunden',
+        );
+      }
+      
+      // Create the response with the extracted data
+      final adminDashboardData = AdminDashboardData.fromJson(dashboardData);
+      final response = AdminDashboardResponse.success(
+        data: adminDashboardData,
+        message: message.isNotEmpty ? message : 'Dashboard-Daten erfolgreich geladen',
+      );
+      
+      _logger.d('AdminService.getDashboardStatistics() - Dashboard-Daten erfolgreich geladen');
       return response;
       
     } catch (e) {
@@ -393,18 +433,42 @@ class AdminService {
       }
       
       final queryParameters = <String, String>{
-        'startDate': startDate.toIso8601String(),
-        'endDate': endDate.toIso8601String(),
+        'startDate': startDate.toUtc().toIso8601String(),
+        'endDate': endDate.toUtc().toIso8601String(),
       };
       
-      final response = await _apiClient.get<TimeEntryStatistics>(
+      // Get raw response first to handle the ApiResponse wrapper
+      final rawResponse = await _apiClient.get<Map<String, dynamic>>(
         '${ApiEndpoints.adminUserById(userId)}/statistics',
         queryParameters: queryParameters,
-        responseType: TimeEntryStatistics.fromJson,
+        responseType: (json) => json,
       );
       
+      // Parse the ApiResponse wrapper
+      final success = rawResponse['success'] as bool? ?? false;
+      final errorMessage = rawResponse['errorMessage'] as String?;
+      
+      if (!success) {
+        _logger.w('AdminService.getUserStatistics() - API-Fehler: $errorMessage');
+        throw AuthException(
+          AuthErrorType.serverError,
+          errorMessage ?? 'Fehler beim Laden der Benutzerstatistiken',
+        );
+      }
+      
+      // Extract the actual statistics data
+      final statisticsData = rawResponse['data'] as Map<String, dynamic>?;
+      if (statisticsData == null) {
+        _logger.w('AdminService.getUserStatistics() - Keine Statistik-Daten erhalten');
+        throw AuthException(
+          AuthErrorType.serverError,
+          'Keine Statistik-Daten in der API-Antwort gefunden',
+        );
+      }
+      
+      final statistics = TimeEntryStatistics.fromJson(statisticsData);
       _logger.i('AdminService.getUserStatistics() - Benutzerstatistiken geladen für: $userId');
-      return response;
+      return statistics;
       
     } catch (e) {
       _logger.e('AdminService.getUserStatistics() - Fehler beim Laden der Benutzerstatistiken: $e');
@@ -447,10 +511,10 @@ class AdminService {
         queryParameters['userId'] = userId.trim();
       }
       if (startDate != null) {
-        queryParameters['startDate'] = startDate.toIso8601String();
+        queryParameters['startDate'] = startDate.toUtc().toIso8601String();
       }
       if (endDate != null) {
-        queryParameters['endDate'] = endDate.toIso8601String();
+        queryParameters['endDate'] = endDate.toUtc().toIso8601String();
       }
       if (entryType != null && entryType.trim().isNotEmpty) {
         queryParameters['entryType'] = entryType.trim();

@@ -1,10 +1,9 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/time_entry.dart';
 import '../models/work_status.dart';
 
 class StorageService {
-  static const String _pendingEntriesKey = 'pending_entries';
+  static const String _pendingTimeEntriesKey = 'pending_time_entries_v2';
   static const String _workStatusKey = 'work_status';
 
   final SharedPreferences _prefs;
@@ -17,49 +16,39 @@ class StorageService {
     return StorageService(prefs);
   }
 
-  /// Speichert einen TimeEntry lokal
-  Future<void> saveTimeEntry(TimeEntry entry) async {
-    final entries = await getPendingEntries();
+  /// Speichert einen Offline-TimeEntry für späteren API-Sync
+  Future<void> savePendingTimeEntry(Map<String, dynamic> entry) async {
+    final entries = await getPendingTimeEntries();
     entries.add(entry);
-    await _savePendingEntries(entries);
+    await _savePendingTimeEntries(entries);
   }
 
-  /// Lädt alle ausstehenden TimeEntries
-  Future<List<TimeEntry>> getPendingEntries() async {
-    final jsonString = _prefs.getString(_pendingEntriesKey);
+  /// Lädt alle ausstehenden TimeEntries (neue API-Format)
+  Future<List<Map<String, dynamic>>> getPendingTimeEntries() async {
+    final jsonString = _prefs.getString(_pendingTimeEntriesKey);
     if (jsonString == null || jsonString.isEmpty) {
       return [];
     }
 
     try {
       final List<dynamic> jsonList = json.decode(jsonString);
-      return jsonList.map((json) {
-        final id = json['id'] as String;
-        return TimeEntry.fromJson(json, id);
-      }).toList();
+      return jsonList.cast<Map<String, dynamic>>();
     } catch (e) {
       return [];
     }
   }
 
-  /// Entfernt einen ausstehenden TimeEntry
-  Future<void> removePendingEntry(String id) async {
-    final entries = await getPendingEntries();
-    entries.removeWhere((entry) => entry.id == id);
-    await _savePendingEntries(entries);
+  /// Entfernt einen ausstehenden TimeEntry nach erfolgreichem API-Sync
+  Future<void> removePendingTimeEntry(String id) async {
+    final entries = await getPendingTimeEntries();
+    entries.removeWhere((entry) => entry['id'] == id);
+    await _savePendingTimeEntries(entries);
   }
 
   /// Speichert die Liste der ausstehenden Entries
-  Future<void> _savePendingEntries(List<TimeEntry> entries) async {
-    final jsonList = entries.map((entry) {
-      final json = entry.toJson();
-      json['id'] = entry.id;
-      json['synced'] = entry.synced;
-      return json;
-    }).toList();
-
-    final jsonString = json.encode(jsonList);
-    await _prefs.setString(_pendingEntriesKey, jsonString);
+  Future<void> _savePendingTimeEntries(List<Map<String, dynamic>> entries) async {
+    final jsonString = json.encode(entries);
+    await _prefs.setString(_pendingTimeEntriesKey, jsonString);
   }
 
   /// Lädt den aktuellen WorkStatus
@@ -86,7 +75,7 @@ class StorageService {
 
   /// Löscht alle gespeicherten Daten
   Future<void> clearAll() async {
-    await _prefs.remove(_pendingEntriesKey);
+    await _prefs.remove(_pendingTimeEntriesKey);
     await _prefs.remove(_workStatusKey);
   }
 }

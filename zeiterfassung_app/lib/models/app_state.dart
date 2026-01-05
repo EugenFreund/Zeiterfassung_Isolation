@@ -1,36 +1,34 @@
 import 'work_status.dart';
-import 'location_data.dart';
-import 'time_entry.dart';
+import 'location_info.dart';
 
 class AppState {
   final WorkStatus workStatus;
-  final LocationData? currentLocation;
+  final LocationInfo? currentLocation;
   final bool isLoading;
   final String? error;
-  final List<TimeEntry> pendingEntries;
+  final int pendingEntriesCount;
 
   AppState({
     this.workStatus = WorkStatus.notStarted,
     this.currentLocation,
     this.isLoading = false,
     this.error,
-    this.pendingEntries = const [],
+    this.pendingEntriesCount = 0,
   });
 
   AppState copyWith({
     WorkStatus? workStatus,
-    LocationData? currentLocation,
+    LocationInfo? currentLocation,
     bool? isLoading,
     String? error,
-    List<TimeEntry>? pendingEntries,
+    int? pendingEntriesCount,
   }) {
     return AppState(
       workStatus: workStatus ?? this.workStatus,
       currentLocation: currentLocation ?? this.currentLocation,
       isLoading: isLoading ?? this.isLoading,
       error: error ?? this.error,
-      // Erstelle immer eine neue Liste, damit Flutter die Änderung erkennt
-      pendingEntries: pendingEntries != null ? List.from(pendingEntries) : this.pendingEntries,
+      pendingEntriesCount: pendingEntriesCount ?? this.pendingEntriesCount,
     );
   }
 }

@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_state_notifier.dart';
-import '../services/role_service.dart';
 import '../services/admin_service.dart';
-import '../models/create_user_request.dart';
-import '../models/create_user_request_new.dart';
-import '../models/create_user_response.dart';
-import '../models/create_user_response_new.dart';
+import '../services/auth_service.dart';
+
 import '../models/admin_dashboard_response.dart';
+import '../models/api_exception.dart';
 import '../models/auth_exception.dart';
-import '../models/auth_error_type.dart';
+
 import '../utils/error_handler.dart';
 import '../utils/loading_state_manager.dart';
 import '../utils/retry_mechanism.dart';
 import 'user_management_screen.dart';
-import 'create_user_dialog.dart';
+
 
 /// Admin-Dashboard mit Übersicht über administrative Funktionen
 ///
@@ -27,21 +25,57 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
-  late final RoleService _roleService;
+  late final AuthService _authService;
   late final AdminService _adminService;
   static const String _loadAdminDataOperation = 'load_admin_data';
 
   @override
   void initState() {
     super.initState();
-    _roleService = Provider.of<RoleService>(context, listen: false);
+    _authService = Provider.of<AuthService>(context, listen: false);
     _adminService = Provider.of<AdminService>(context, listen: false);
-    _loadAdminData();
+    _initializeAdminScreen();
   }
 
   AdminDashboardResponse? _dashboardData;
+  bool? _isAdmin;
+  String? _userName;
 
-  /// Lädt Admin-Daten und Statistiken
+  /// Initialisiert den Admin-Screen mit allen notwendigen Daten
+  Future<void> _initializeAdminScreen() async {
+    await executeWithLoading(
+      _loadAdminDataOperation,
+      () async {
+        // Alle Daten parallel laden um doppelte API-Calls zu vermeiden
+        final results = await Future.wait([
+          _authService.isCurrentUserAdmin(),
+          _getCurrentUserName(),
+          _adminService.getDashboardStatistics(),
+        ]);
+
+        if (mounted) {
+          setState(() {
+            _isAdmin = results[0] as bool;
+            _userName = results[1] as String;
+            _dashboardData = results[2] as AdminDashboardResponse;
+          });
+        }
+      },
+      loadingMessage: 'Lade Admin-Dashboard...',
+      onError: (error) {
+        if (mounted) {
+          AdminErrorHandler.showErrorSnackBar(
+            context,
+            error,
+            showRetry: true,
+            onRetry: _initializeAdminScreen,
+          );
+        }
+      },
+    );
+  }
+
+  /// Lädt nur die Dashboard-Daten neu (für Pull-to-Refresh)
   Future<void> _loadAdminData() async {
     await RetryMechanism.executeWithRetry(
       () => executeWithLoading(
@@ -53,7 +87,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
             _dashboardData = dashboardResponse;
           });
         },
-        loadingMessage: 'Lade Admin-Dashboard...',
+        loadingMessage: 'Aktualisiere Dashboard...',
         onError: (error) {
           if (mounted) {
             AdminErrorHandler.showErrorSnackBar(
@@ -83,10 +117,13 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
   Widget build(BuildContext context) {
     return Consumer<AuthStateNotifier>(
       builder: (context, authNotifier, child) {
-        final profile = authNotifier.state.profile;
+        // Zeige Loading während Initialisierung
+        if (_isAdmin == null || _userName == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
         // Sicherheitsprüfung: Nur Admins dürfen diese Seite sehen
-        if (!_roleService.canAccessAdminFeatures(profile)) {
+        if (_isAdmin != true) {
           return const Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -115,7 +152,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildWelcomeSection(profile?.firstName ?? 'Admin'),
+                _buildWelcomeSection(_userName!),
                 const SizedBox(height: 24),
                 if (_dashboardData != null && _dashboardData!.hasData) ...[
                   _buildDashboardStatistics(_dashboardData!.data!),
@@ -128,6 +165,16 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
         );
       },
     );
+  }
+
+  /// Holt den Namen des aktuellen Benutzers
+  Future<String> _getCurrentUserName() async {
+    try {
+      final userClaims = await _authService.getCurrentUserProfile();
+      return userClaims?.fullName.split(' ').first ?? 'Admin';
+    } catch (e) {
+      return 'Admin';
+    }
   }
 
   /// Begrüßungsbereich für den Administrator
@@ -193,7 +240,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
             Expanded(
               child: _buildStatCard(
                 title: 'Zeiteinträge heute',
-                value: data.timeEntriesToday.toString(),
+                value: data.todayTimeEntries.toString(),
                 icon: Icons.access_time,
                 color: Colors.green,
                 subtitle: 'von ${data.totalTimeEntries} gesamt',
@@ -207,7 +254,7 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
             Expanded(
               child: _buildStatCard(
                 title: 'Diese Woche',
-                value: data.timeEntriesThisWeek.toString(),
+                value: '0', // Nicht von API bereitgestellt
                 icon: Icons.calendar_view_week,
                 color: Colors.orange,
                 subtitle: 'Zeiteinträge',
@@ -216,10 +263,10 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
             const SizedBox(width: 12),
             Expanded(
               child: _buildStatCard(
-                title: 'Unverifiziert',
-                value: data.unverifiedUsers.toString(),
+                title: 'Passwort-Reset',
+                value: data.usersNeedingPasswordReset.toString(),
                 icon: Icons.warning,
-                color: data.unverifiedUsers > 0 ? Colors.red : Colors.grey,
+                color: data.usersNeedingPasswordReset > 0 ? Colors.red : Colors.grey,
                 subtitle: 'Benutzer',
               ),
             ),
@@ -307,8 +354,8 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _buildActionCard(
-                    title: 'Neuen Benutzer anlegen',
-                    subtitle: 'Benutzer hinzufügen',
+                    title: 'Benutzer hinzufügen',
+                    subtitle: 'Neuen Benutzer erstellen',
                     icon: Icons.person_add,
                     color: Colors.green,
                     onTap: () => _showCreateUserDialog(),
@@ -431,108 +478,15 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
 
   /// Zeigt Dialog für Benutzer-Erstellung
   void _showCreateUserDialog() {
-    showDialog<void>(
+    showDialog(
       context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return CreateUserDialog(onCreateUser: _performUserCreationWrapper);
-      },
+      builder: (BuildContext context) => _CreateUserDialog(
+        onUserCreated: () {
+          // Dashboard-Daten neu laden nach Benutzer-Erstellung
+          _loadAdminData();
+        },
+      ),
     );
-  }
-
-  /// Wrapper-Funktion für die Kompatibilität mit dem Dialog
-  Future<CreateUserResponse> _performUserCreationWrapper(
-    CreateUserRequest oldRequest,
-  ) async {
-    // Konvertiere alten Request zu neuem Request
-    final newRequest = CreateUserRequestNew(
-      firstName: oldRequest.firstName,
-      lastName: oldRequest.lastName,
-      email:
-          '${oldRequest.firstName.toLowerCase()}.${oldRequest.lastName.toLowerCase()}@example.com', // Temporäre Email
-      role: oldRequest.role,
-    );
-
-    try {
-      final newResponse = await _performUserCreation(newRequest);
-
-      // Konvertiere neue Response zu alter Response
-      return CreateUserResponse(
-        success: newResponse.success,
-        userId: newResponse.userId,
-        temporaryPassword: newResponse.temporaryPassword,
-        errorMessage: newResponse.errorMessage,
-      );
-    } catch (e) {
-      return CreateUserResponse(success: false, errorMessage: e.toString());
-    }
-  }
-
-  /// Führt die Benutzer-Erstellung durch
-  Future<CreateUserResponseNew> _performUserCreation(
-    CreateUserRequestNew request,
-  ) async {
-    try {
-      final authNotifier = Provider.of<AuthStateNotifier>(
-        context,
-        listen: false,
-      );
-      final currentUser = authNotifier.state.profile;
-
-      if (currentUser == null) {
-        throw AuthException(
-          AuthErrorType.invalidCredentials,
-          'Benutzer nicht angemeldet',
-        );
-      }
-
-      // Führe Benutzer-Erstellung durch mit Retry-Mechanismus
-      final response = await RetryMechanism.executeWithRetry(
-        () => _adminService.createUser(
-          firstName: request.firstName,
-          lastName: request.lastName,
-          email: request.email,
-          role: request.role,
-        ),
-        maxRetries: 2,
-      );
-
-      if (mounted && response.success) {
-        // Zeige Erfolgsmeldung
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Benutzer ${request.firstName} ${request.lastName} erfolgreich angelegt',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-
-      return response;
-    } catch (error) {
-      if (mounted) {
-        AdminErrorHandler.showErrorDialog(
-          context,
-          error,
-          title: 'Benutzer-Erstellung fehlgeschlagen',
-          showRetry: false,
-        );
-      }
-      return CreateUserResponseNew.error(
-        errorMessage: 'Fehler bei der Benutzer-Erstellung: $error',
-      );
-    }
   }
 
   /// Navigation zu Systemeinstellungen
@@ -554,6 +508,257 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
         ),
         backgroundColor: Colors.orange,
       ),
+    );
+  }
+}
+
+/// Dialog für die Erstellung neuer Benutzer
+class _CreateUserDialog extends StatefulWidget {
+  final VoidCallback onUserCreated;
+
+  const _CreateUserDialog({required this.onUserCreated});
+
+  @override
+  State<_CreateUserDialog> createState() => _CreateUserDialogState();
+}
+
+class _CreateUserDialogState extends State<_CreateUserDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _emailController = TextEditingController();
+  String _selectedRole = 'user';
+  bool _isActivated = true;
+  bool _isLoading = false;
+
+  late final AdminService _adminService;
+
+  @override
+  void initState() {
+    super.initState();
+    _adminService = Provider.of<AdminService>(context, listen: false);
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createUser() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      final response = await _adminService.createUser(
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
+        email: _emailController.text.trim(),
+        role: _selectedRole,
+        isActivated: _isActivated,
+      );
+
+      if (mounted) {
+        if (response.isSuccessful) {
+          // Erfolg anzeigen
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Benutzer erfolgreich erstellt!'),
+                        if (response.temporaryPassword != null)
+                          Text(
+                            'Temporäres Passwort: ${response.temporaryPassword}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 5),
+            ),
+          );
+
+          // Dialog schließen und Callback aufrufen
+          Navigator.of(context).pop();
+          widget.onUserCreated();
+        } else {
+          // Fehler anzeigen
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.error, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(response.errorMessage ?? 'Unbekannter Fehler'),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        // Extrahiere benutzerfreundliche Nachricht
+        String errorMessage;
+        if (e is ApiException) {
+          errorMessage = e.userFriendlyMessage;
+        } else if (e is AuthException) {
+          errorMessage = e.message;
+        } else {
+          errorMessage = 'Ein unerwarteter Fehler ist aufgetreten';
+        }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(child: Text(errorMessage)),
+              ],
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.person_add, color: Colors.blue),
+          SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              'Neuen Benutzer erstellen',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 400,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _firstNameController,
+                decoration: const InputDecoration(
+                  labelText: 'Vorname',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.person),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Vorname ist erforderlich';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _lastNameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nachname',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.person),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Nachname ist erforderlich';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _emailController,
+                decoration: const InputDecoration(
+                  labelText: 'E-Mail',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.email),
+                ),
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'E-Mail ist erforderlich';
+                  }
+                  if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                    return 'Ungültige E-Mail-Adresse';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedRole,
+                decoration: const InputDecoration(
+                  labelText: 'Rolle',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.security),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'user', child: Text('Benutzer')),
+                  DropdownMenuItem(value: 'admin', child: Text('Administrator')),
+                ],
+                onChanged: (value) {
+                  setState(() => _selectedRole = value!);
+                },
+              ),
+              const SizedBox(height: 16),
+              SwitchListTile(
+                title: const Text('Benutzer aktiviert'),
+                subtitle: const Text('Benutzer kann sich sofort anmelden'),
+                value: _isActivated,
+                onChanged: (value) {
+                  setState(() => _isActivated = value);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+          child: const Text('Abbrechen'),
+        ),
+        ElevatedButton(
+          onPressed: _isLoading ? null : _createUser,
+          child: _isLoading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Erstellen'),
+        ),
+      ],
     );
   }
 }

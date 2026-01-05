@@ -5,7 +5,7 @@ import '../utils/api_tester.dart';
 import '../utils/error_handler.dart';
 
 /// Debug-Screen für lokales API-Testing
-/// 
+///
 /// Nur in Development-Umgebung verfügbar
 class DebugScreen extends StatefulWidget {
   const DebugScreen({super.key});
@@ -92,9 +92,20 @@ class _DebugScreenState extends State<DebugScreen> {
             const SizedBox(height: 16),
             _buildInfoRow('Umgebung', EnvironmentConfig.current.name),
             _buildInfoRow('API-URL', EnvironmentConfig.fullApiUrl),
-            _buildInfoRow('Timeout', '${EnvironmentConfig.requestTimeout.inSeconds}s'),
-            _buildInfoRow('SSL-Validierung', EnvironmentConfig.validateSslCertificates ? 'Aktiviert' : 'Deaktiviert'),
-            _buildInfoRow('Debug-Modus', EnvironmentConfig.isDebugMode ? 'Aktiviert' : 'Deaktiviert'),
+            _buildInfoRow(
+              'Timeout',
+              '${EnvironmentConfig.requestTimeout.inSeconds}s',
+            ),
+            _buildInfoRow(
+              'SSL-Validierung',
+              EnvironmentConfig.validateSslCertificates
+                  ? 'Aktiviert'
+                  : 'Deaktiviert',
+            ),
+            _buildInfoRow(
+              'Debug-Modus',
+              EnvironmentConfig.isDebugMode ? 'Aktiviert' : 'Deaktiviert',
+            ),
             _buildInfoRow('Log-Level', EnvironmentConfig.logLevel.name),
           ],
         ),
@@ -175,14 +186,16 @@ class _DebugScreenState extends State<DebugScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: _isRunningTests ? null : _runAllTests,
-                icon: _isRunningTests 
+                icon: _isRunningTests
                     ? const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.play_circle),
-                label: Text(_isRunningTests ? 'Tests laufen...' : 'Alle Tests ausführen'),
+                label: Text(
+                  _isRunningTests ? 'Tests laufen...' : 'Alle Tests ausführen',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green[700],
                   foregroundColor: Colors.white,
@@ -198,7 +211,7 @@ class _DebugScreenState extends State<DebugScreen> {
 
   Widget _buildTestResults() {
     final report = _lastReport!;
-    
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -209,7 +222,9 @@ class _DebugScreenState extends State<DebugScreen> {
               children: [
                 Icon(
                   report.allTestsPassed ? Icons.check_circle : Icons.error,
-                  color: report.allTestsPassed ? Colors.green[700] : Colors.red[700],
+                  color: report.allTestsPassed
+                      ? Colors.green[700]
+                      : Colors.red[700],
                 ),
                 const SizedBox(width: 8),
                 const Text(
@@ -219,34 +234,51 @@ class _DebugScreenState extends State<DebugScreen> {
                 const Spacer(),
                 Chip(
                   label: Text('${report.successfulTests}/${report.totalTests}'),
-                  backgroundColor: report.allTestsPassed ? Colors.green[100] : Colors.red[100],
+                  backgroundColor: report.allTestsPassed
+                      ? Colors.green[100]
+                      : Colors.red[100],
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            
+
             // Verbindungstest
             _buildTestResultTile('Verbindung', report.connectionTest),
-            
+
             // Auth-Tests
             if (report.authTests.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text('Authentication:', style: TextStyle(fontWeight: FontWeight.w500)),
-              ...report.authTests.map((test) => _buildTestResultTile(test.testName, test)),
+              const Text(
+                'Authentication:',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              ...report.authTests.map(
+                (test) => _buildTestResultTile(test.testName, test),
+              ),
             ],
-            
+
             // TimeEntry-Tests
             if (report.timeEntryTests.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text('TimeEntry:', style: TextStyle(fontWeight: FontWeight.w500)),
-              ...report.timeEntryTests.map((test) => _buildTestResultTile(test.testName, test)),
+              const Text(
+                'TimeEntry:',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              ...report.timeEntryTests.map(
+                (test) => _buildTestResultTile(test.testName, test),
+              ),
             ],
-            
+
             // Admin-Tests
             if (report.adminTests.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text('Admin:', style: TextStyle(fontWeight: FontWeight.w500)),
-              ...report.adminTests.map((test) => _buildTestResultTile(test.testName, test)),
+              const Text(
+                'Admin:',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              ...report.adminTests.map(
+                (test) => _buildTestResultTile(test.testName, test),
+              ),
             ],
           ],
         ),
@@ -257,7 +289,7 @@ class _DebugScreenState extends State<DebugScreen> {
   Widget _buildTestResultTile(String name, TestResult result) {
     IconData icon;
     Color color;
-    
+
     if (result.isSuccess) {
       icon = Icons.check_circle;
       color = Colors.green;
@@ -268,7 +300,7 @@ class _DebugScreenState extends State<DebugScreen> {
       icon = Icons.error;
       color = Colors.red;
     }
-    
+
     return ListTile(
       dense: true,
       leading: Icon(icon, color: color, size: 20),
@@ -331,28 +363,32 @@ class _DebugScreenState extends State<DebugScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
-        ...endpoints.map((endpoint) => Padding(
-          padding: const EdgeInsets.only(left: 16, bottom: 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  endpoint,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+        ...endpoints.map(
+          (endpoint) => Padding(
+            padding: const EdgeInsets.only(left: 16, bottom: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    endpoint,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.copy, size: 16),
-                onPressed: () => _copyToClipboard('${EnvironmentConfig.fullApiUrl}${endpoint.split(' ')[1]}'),
-              ),
-            ],
+                IconButton(
+                  icon: const Icon(Icons.copy, size: 16),
+                  onPressed: () => _copyToClipboard(
+                    '${EnvironmentConfig.fullApiUrl}${endpoint.split(' ')[1]}',
+                  ),
+                ),
+              ],
+            ),
           ),
-        )),
+        ),
         const SizedBox(height: 12),
       ],
     );
@@ -394,10 +430,7 @@ class _DebugScreenState extends State<DebugScreen> {
               child: SingleChildScrollView(
                 child: SelectableText(
                   _logOutput.isEmpty ? 'Keine Logs verfügbar...' : _logOutput,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
               ),
             ),
@@ -465,13 +498,42 @@ class _DebugScreenState extends State<DebugScreen> {
   Future<void> _runAllTests() async {
     setState(() => _isRunningTests = true);
     _addLog('Starte vollständige API-Tests...');
-    
+
+    final report = ApiTestReport();
+
     try {
-      final report = await ApiTester.runAllTests();
+      // 1. Connection Test
+      _addLog('Starte Verbindungstest...');
+      report.connectionTest = await ApiTester.testConnection();
+      _addLog('Verbindung: ${report.connectionTest.message}');
+
+      // 2. Auth Tests
+      _addLog('Starte Auth-Tests...');
+      report.authTests = await ApiTester.testAuthEndpoints();
+      for (final result in report.authTests) {
+        _addLog('${result.testName}: ${result.message}');
+      }
+
+      // 3. TimeEntry Tests
+      _addLog('Starte TimeEntry-Tests...');
+      report.timeEntryTests = await ApiTester.testTimeEntryEndpoints();
+      for (final result in report.timeEntryTests) {
+        _addLog('${result.testName}: ${result.message}');
+      }
+
+      // 4. Admin Tests
+      _addLog('Starte Admin-Tests...');
+      report.adminTests = await ApiTester.testAdminEndpoints();
+      for (final result in report.adminTests) {
+        _addLog('${result.testName}: ${result.message}');
+      }
+
       setState(() => _lastReport = report);
-      _addLog('Tests abgeschlossen: ${report.successfulTests}/${report.totalTests} erfolgreich');
+      _addLog(
+        'Tests abgeschlossen: ${report.successfulTests}/${report.totalTests} erfolgreich',
+      );
     } catch (e) {
-      _addLog('Tests fehlgeschlagen: $e');
+      _addLog('Kritischer Fehler beim Ausführen der Tests: $e');
       if (mounted) {
         ErrorHandler.showErrorSnackBar(context, e);
       }
@@ -493,7 +555,10 @@ class _DebugScreenState extends State<DebugScreen> {
               Text('Status: ${result.message}'),
               if (result.details != null) ...[
                 const SizedBox(height: 16),
-                const Text('Details:', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'Details:',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 8),
                 SelectableText(
                   result.details.toString(),

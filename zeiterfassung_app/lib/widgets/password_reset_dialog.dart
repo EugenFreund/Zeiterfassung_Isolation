@@ -28,6 +28,17 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // Auto-select and skip to confirmation if only one user is passed
+    // (e.g., from user card action menu)
+    if (widget.users.length == 1) {
+      _selectedUser = widget.users.first;
+      _showConfirmation = true;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (_temporaryPassword != null) {
       return _buildSuccessDialog();
@@ -47,7 +58,12 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
         children: [
           Icon(Icons.lock_reset, color: Colors.orange),
           SizedBox(width: 8),
-          Text('Passwort zurücksetzen'),
+          Flexible(
+            child: Text(
+              'Passwort zurücksetzen',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
       content: SizedBox(
@@ -95,6 +111,7 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
                 return DropdownMenuItem<AdminUser>(
                   value: user,
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       CircleAvatar(
                         radius: 16,
@@ -109,23 +126,23 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.fullName,
-                              style: const TextStyle(fontWeight: FontWeight.w500),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            user.fullName,
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            user.roleDisplayName,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
                             ),
-                            Text(
-                              user.roleDisplayName,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -197,7 +214,12 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
         children: [
           Icon(Icons.warning, color: Colors.orange),
           SizedBox(width: 8),
-          Text('Bestätigung erforderlich'),
+          Flexible(
+            child: Text(
+              'Bestätigung erforderlich',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
       content: Column(
@@ -370,7 +392,12 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
         children: [
           Icon(Icons.check_circle, color: Colors.green),
           SizedBox(width: 8),
-          Text('Passwort erfolgreich zurückgesetzt'),
+          Flexible(
+            child: Text(
+              'Passwort zurückgesetzt',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
       content: Column(
@@ -424,7 +451,7 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
                         icon: const Icon(Icons.copy, size: 20),
                         onPressed: () async {
                           await Clipboard.setData(ClipboardData(text: _temporaryPassword!));
-                          if (context.mounted) {
+                          if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text('Passwort in Zwischenablage kopiert'),

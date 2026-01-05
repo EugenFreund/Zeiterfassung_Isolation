@@ -531,19 +531,17 @@ class ApiClient implements Disposable {
   void _logResponseDetails(Response response) {
     if (!EnvironmentConfig.apiConfig.enableNetworkLogging) return;
     
-    _logger.d('=== RESPONSE DETAILS ===');
-    _logger.d('Status: ${response.statusCode} ${response.statusMessage}');
-    _logger.d('URL: ${response.requestOptions.baseUrl}${response.requestOptions.path}');
-    
-    if (response.headers.map.isNotEmpty) {
-      _logger.d('Headers: ${response.headers.map}');
+    // Nur bei Fehlern loggen (Status >= 400)
+    if (response.statusCode != null && response.statusCode! >= 400) {
+      _logger.w('=== API ERROR ===');
+      _logger.w('Status: ${response.statusCode} ${response.statusMessage}');
+      _logger.w('URL: ${response.requestOptions.baseUrl}${response.requestOptions.path}');
+      
+      if (response.data != null) {
+        _logger.w('Error Response: ${response.data}');
+      }
     }
-    
-    if (response.data != null) {
-      _logger.d('Response Body: ${response.data}');
-    }
-    
-    _logger.d('=========================');
+    // Erfolgreiche Requests werden nicht mehr geloggt
   }
 
 
@@ -554,17 +552,29 @@ class ApiClient implements Disposable {
     T Function(Map<String, dynamic>) responseType,
   ) {
     try {
+      // Response-Daten validieren
+      final responseData = response.data;
+      
       // Status-Code validieren
       if (response.statusCode == null || response.statusCode! < 200 || response.statusCode! >= 300) {
+        // Versuche Server-Fehlermeldung zu extrahieren
+        String? serverMessage;
+        if (responseData is Map<String, dynamic>) {
+          serverMessage = responseData['message'] as String? ?? 
+                         responseData['error'] as String? ??
+                         responseData['errorMessage'] as String?;
+        }
+        
+        // Bestimme den Error-Typ basierend auf Status-Code
+        final errorType = _getErrorTypeFromStatusCode(response.statusCode);
+        
         throw ApiException(
-          message: 'Unerwarteter Status-Code: ${response.statusCode}',
+          message: serverMessage ?? 'Unerwarteter Status-Code: ${response.statusCode}',
           statusCode: response.statusCode,
-          errorType: ApiErrorType.serverError,
+          errorType: errorType,
         );
       }
       
-      // Response-Daten validieren
-      final responseData = response.data;
       if (responseData == null) {
         throw ApiException(
           message: 'Leere Server-Antwort erhalten',
@@ -620,6 +630,32 @@ class ApiClient implements Disposable {
         statusCode: response.statusCode,
         errorType: ApiErrorType.parseError,
       );
+    }
+  }
+
+  /// Bestimmt den Error-Typ basierend auf HTTP Status-Code
+  ApiErrorType _getErrorTypeFromStatusCode(int? statusCode) {
+    switch (statusCode) {
+      case 400:
+        return ApiErrorType.validationError;
+      case 401:
+        return ApiErrorType.authenticationError;
+      case 403:
+        return ApiErrorType.authorizationError;
+      case 404:
+        return ApiErrorType.notFoundError;
+      case 409:
+        return ApiErrorType.conflictError;
+      case 422:
+        return ApiErrorType.validationError;
+      case 500:
+        return ApiErrorType.serverError;
+      case 502:
+      case 503:
+      case 504:
+        return ApiErrorType.serverUnavailable;
+      default:
+        return ApiErrorType.serverError;
     }
   }
 

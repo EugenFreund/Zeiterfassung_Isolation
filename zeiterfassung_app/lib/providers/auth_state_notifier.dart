@@ -24,7 +24,7 @@ class AuthStateNotifier extends ChangeNotifier {
 
   /// Initialisiert den Auth-State
   ///
-  /// Prüft ob ein lokales Profil existiert und setzt den entsprechenden Step
+  /// Prüft ob eine gültige Session existiert und setzt den entsprechenden Step
   Future<void> initialize() async {
     try {
       _state = _state.copyWith(
@@ -34,11 +34,11 @@ class AuthStateNotifier extends ChangeNotifier {
       );
       notifyListeners();
 
-      // Prüfe ob Profil existiert
-      final hasProfile = await _profileService.isProfileSetup();
+      // Prüfe zuerst ob eine gültige Session existiert
+      final isSessionValid = await _authService.isAuthenticated();
 
-      if (hasProfile) {
-        // Lade Profil
+      if (isSessionValid) {
+        // Session ist gültig - lade Profil
         final profile = await _profileService.getCurrentProfile();
 
         if (profile != null) {
@@ -49,7 +49,8 @@ class AuthStateNotifier extends ChangeNotifier {
             currentStep: AuthStep.authenticated,
           );
         } else {
-          // Profil konnte nicht geladen werden
+          // Kein lokales Profil - Session abgelaufen
+          await _authService.logout();
           _state = _state.copyWith(
             isAuthenticated: false,
             isLoading: false,
@@ -57,7 +58,8 @@ class AuthStateNotifier extends ChangeNotifier {
           );
         }
       } else {
-        // Kein Profil vorhanden
+        // Session ungültig - logout und zum Welcome Screen
+        await _authService.logout();
         _state = _state.copyWith(
           isAuthenticated: false,
           isLoading: false,
@@ -67,10 +69,12 @@ class AuthStateNotifier extends ChangeNotifier {
 
       notifyListeners();
     } catch (e) {
+      // Bei Fehlern logout und zum Welcome Screen
+      await _authService.logout();
       _state = _state.copyWith(
         isLoading: false,
         currentStep: AuthStep.welcome,
-        error: 'Fehler beim Initialisieren: $e',
+        error: 'Session abgelaufen - bitte erneut anmelden',
       );
       notifyListeners();
     }

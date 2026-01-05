@@ -1,5 +1,5 @@
 import 'package:geolocator/geolocator.dart';
-import '../models/location_data.dart';
+import '../models/location_info.dart';
 
 class GPSService {
   /// Prüft ob Standortdienste aktiviert sind
@@ -26,7 +26,7 @@ class GPSService {
   }
 
   /// Ruft die aktuellen GPS-Koordinaten ab
-  Future<LocationData> getCurrentLocation() async {
+  Future<LocationInfo> getCurrentLocation() async {
     // Prüfe ob Standortdienste aktiviert sind
     final serviceEnabled = await isLocationEnabled();
     if (!serviceEnabled) {
@@ -46,9 +46,10 @@ class GPSService {
         timeLimit: const Duration(seconds: 10),
       );
 
-      return LocationData(
-        lat: position.latitude.toString(),
-        lon: position.longitude.toString(),
+      return LocationInfo(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
       );
     } catch (e) {
       throw Exception('Fehler beim Abrufen der GPS-Koordinaten: $e');
