@@ -14,6 +14,9 @@ class AdminUserResponse {
   final DateTime? updatedAt;
   final int totalTimeEntries;
   final DateTime? lastTimeEntry;
+  final bool isDeleted;
+  final DateTime? deletedAt;
+  final String? deletedBy;
 
   AdminUserResponse({
     required this.id,
@@ -28,6 +31,9 @@ class AdminUserResponse {
     this.updatedAt,
     required this.totalTimeEntries,
     this.lastTimeEntry,
+    this.isDeleted = false,
+    this.deletedAt,
+    this.deletedBy,
   });
 
   /// Vollständiger Name des Benutzers
@@ -53,6 +59,7 @@ class AdminUserResponse {
 
   /// Gibt den Status als benutzerfreundlichen Text zurück
   String get statusDisplayName {
+    if (isDeleted) return 'Gelöscht';
     if (!isActivated) return 'Deaktiviert';
     if (!isVerified) return 'Nicht verifiziert';
     return 'Aktiv';
@@ -60,6 +67,7 @@ class AdminUserResponse {
 
   /// Status-Icon für die Anzeige
   String get statusIcon {
+    if (isDeleted) return '⛔';
     if (!isActivated) return '🔴';
     if (!isVerified) return '🟡';
     return '🟢';
@@ -113,6 +121,11 @@ class AdminUserResponse {
       lastTimeEntry: json['lastTimeEntry'] != null
           ? DateTime.parse(json['lastTimeEntry'] as String)
           : null,
+      isDeleted: json['isDeleted'] as bool? ?? false,
+      deletedAt: json['deletedAt'] != null
+          ? DateTime.parse(json['deletedAt'] as String)
+          : null,
+      deletedBy: json['deletedBy'] as String?,
     );
   }
 
@@ -131,6 +144,9 @@ class AdminUserResponse {
       'updatedAt': updatedAt?.toIso8601String(),
       'totalTimeEntries': totalTimeEntries,
       'lastTimeEntry': lastTimeEntry?.toIso8601String(),
+      'isDeleted': isDeleted,
+      'deletedAt': deletedAt?.toIso8601String(),
+      'deletedBy': deletedBy,
     };
   }
 
@@ -148,6 +164,9 @@ class AdminUserResponse {
     DateTime? updatedAt,
     int? totalTimeEntries,
     DateTime? lastTimeEntry,
+    bool? isDeleted,
+    DateTime? deletedAt,
+    String? deletedBy,
   }) {
     return AdminUserResponse(
       id: id ?? this.id,
@@ -162,12 +181,15 @@ class AdminUserResponse {
       updatedAt: updatedAt ?? this.updatedAt,
       totalTimeEntries: totalTimeEntries ?? this.totalTimeEntries,
       lastTimeEntry: lastTimeEntry ?? this.lastTimeEntry,
+      isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
+      deletedBy: deletedBy ?? this.deletedBy,
     );
   }
 
   @override
   String toString() {
-    return 'AdminUserResponse(id: $id, fullName: $fullName, role: $role, isActivated: $isActivated, isVerified: $isVerified, totalTimeEntries: $totalTimeEntries)';
+    return 'AdminUserResponse(id: $id, fullName: $fullName, role: $role, isActivated: $isActivated, isVerified: $isVerified, isDeleted: $isDeleted, totalTimeEntries: $totalTimeEntries)';
   }
 
   @override
@@ -185,7 +207,10 @@ class AdminUserResponse {
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt &&
         other.totalTimeEntries == totalTimeEntries &&
-        other.lastTimeEntry == lastTimeEntry;
+        other.lastTimeEntry == lastTimeEntry &&
+        other.isDeleted == isDeleted &&
+        other.deletedAt == deletedAt &&
+        other.deletedBy == deletedBy;
   }
 
   @override
@@ -203,6 +228,9 @@ class AdminUserResponse {
       updatedAt,
       totalTimeEntries,
       lastTimeEntry,
+      isDeleted,
+      deletedAt,
+      deletedBy,
     );
   }
 }

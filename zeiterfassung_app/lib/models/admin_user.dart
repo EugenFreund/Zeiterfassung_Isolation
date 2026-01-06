@@ -9,6 +9,9 @@ class AdminUser {
   final String role;
   final bool isActivated;
   final DateTime? lastLogin;
+  final bool isDeleted;
+  final DateTime? deletedAt;
+  final String? deletedBy;
 
   AdminUser({
     required this.id,
@@ -17,6 +20,9 @@ class AdminUser {
     required this.role,
     required this.isActivated,
     this.lastLogin,
+    this.isDeleted = false,
+    this.deletedAt,
+    this.deletedBy,
   });
 
   /// Vollständiger Name des Benutzers
@@ -41,10 +47,16 @@ class AdminUser {
   }
 
   /// Gibt den Status als benutzerfreundlichen Text zurück
-  String get statusDisplayName => isActivated ? 'Aktiv' : 'Deaktiviert';
+  String get statusDisplayName {
+    if (isDeleted) return 'Gelöscht';
+    return isActivated ? 'Aktiv' : 'Deaktiviert';
+  }
 
   /// Status-Icon für die Anzeige
-  String get statusIcon => isActivated ? '🟢' : '🔴';
+  String get statusIcon {
+    if (isDeleted) return '⛔';
+    return isActivated ? '🟢' : '🔴';
+  }
 
   /// Prüft ob der Benutzer kürzlich aktiv war (innerhalb der letzten 30 Tage)
   bool get isRecentlyActive {
@@ -81,6 +93,11 @@ class AdminUser {
       lastLogin: json['lastLogin'] != null
           ? DateTime.parse(json['lastLogin'] as String)
           : null,
+      isDeleted: json['isDeleted'] as bool? ?? false,
+      deletedAt: json['deletedAt'] != null
+          ? DateTime.parse(json['deletedAt'] as String)
+          : null,
+      deletedBy: json['deletedBy'] as String?,
     );
   }
 
@@ -93,6 +110,9 @@ class AdminUser {
       'role': role,
       'isActivated': isActivated,
       'lastLogin': lastLogin?.toIso8601String(),
+      'isDeleted': isDeleted,
+      'deletedAt': deletedAt?.toIso8601String(),
+      'deletedBy': deletedBy,
     };
   }
 
@@ -104,6 +124,9 @@ class AdminUser {
     String? role,
     bool? isActivated,
     DateTime? lastLogin,
+    bool? isDeleted,
+    DateTime? deletedAt,
+    String? deletedBy,
   }) {
     return AdminUser(
       id: id ?? this.id,
@@ -112,12 +135,15 @@ class AdminUser {
       role: role ?? this.role,
       isActivated: isActivated ?? this.isActivated,
       lastLogin: lastLogin ?? this.lastLogin,
+      isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
+      deletedBy: deletedBy ?? this.deletedBy,
     );
   }
 
   @override
   String toString() {
-    return 'AdminUser(id: $id, fullName: $fullName, role: $role, isActivated: $isActivated)';
+    return 'AdminUser(id: $id, fullName: $fullName, role: $role, isActivated: $isActivated, isDeleted: $isDeleted)';
   }
 
   @override
@@ -129,11 +155,14 @@ class AdminUser {
         other.lastName == lastName &&
         other.role == role &&
         other.isActivated == isActivated &&
-        other.lastLogin == lastLogin;
+        other.lastLogin == lastLogin &&
+        other.isDeleted == isDeleted &&
+        other.deletedAt == deletedAt &&
+        other.deletedBy == deletedBy;
   }
 
   @override
   int get hashCode {
-    return Object.hash(id, firstName, lastName, role, isActivated, lastLogin);
+    return Object.hash(id, firstName, lastName, role, isActivated, lastLogin, isDeleted, deletedAt, deletedBy);
   }
 }

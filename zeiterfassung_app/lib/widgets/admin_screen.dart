@@ -12,7 +12,7 @@ import '../utils/error_handler.dart';
 import '../utils/loading_state_manager.dart';
 import '../utils/retry_mechanism.dart';
 import 'user_management_screen.dart';
-
+import 'temporary_password_dialog.dart';
 
 /// Admin-Dashboard mit Übersicht über administrative Funktionen
 ///
@@ -266,7 +266,9 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
                 title: 'Passwort-Reset',
                 value: data.usersNeedingPasswordReset.toString(),
                 icon: Icons.warning,
-                color: data.usersNeedingPasswordReset > 0 ? Colors.red : Colors.grey,
+                color: data.usersNeedingPasswordReset > 0
+                    ? Colors.red
+                    : Colors.grey,
                 subtitle: 'Benutzer',
               ),
             ),
@@ -563,36 +565,29 @@ class _CreateUserDialogState extends State<_CreateUserDialog> {
 
       if (mounted) {
         if (response.isSuccessful) {
-          // Erfolg anzeigen
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.check_circle, color: Colors.white),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Benutzer erfolgreich erstellt!'),
-                        if (response.temporaryPassword != null)
-                          Text(
-                            'Temporäres Passwort: ${response.temporaryPassword}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: Colors.green,
-              duration: const Duration(seconds: 5),
-            ),
-          );
-
-          // Dialog schließen und Callback aufrufen
+          // Dialog schließen
           Navigator.of(context).pop();
+
+          // Temporäres Passwort im Modal anzeigen
+          if (response.temporaryPassword != null) {
+            TemporaryPasswordDialog.show(
+              context,
+              title: 'Benutzer erstellt',
+              message:
+                  'Der Benutzer ${_firstNameController.text.trim()} ${_lastNameController.text.trim()} wurde erfolgreich erstellt.',
+              temporaryPassword: response.temporaryPassword!,
+            );
+          } else {
+            // Falls aus irgendeinem Grund kein Passwort da ist, trotzdem Erfolg zeigen
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Benutzer erfolgreich erstellt!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+
+          // Callback aufrufen
           widget.onUserCreated();
         } else {
           // Fehler anzeigen
@@ -623,7 +618,7 @@ class _CreateUserDialogState extends State<_CreateUserDialog> {
         } else {
           errorMessage = 'Ein unerwarteter Fehler ist aufgetreten';
         }
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -708,7 +703,9 @@ class _CreateUserDialogState extends State<_CreateUserDialog> {
                   if (value == null || value.trim().isEmpty) {
                     return 'E-Mail ist erforderlich';
                   }
-                  if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                  if (!RegExp(
+                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                  ).hasMatch(value)) {
                     return 'Ungültige E-Mail-Adresse';
                   }
                   return null;
@@ -724,7 +721,10 @@ class _CreateUserDialogState extends State<_CreateUserDialog> {
                 ),
                 items: const [
                   DropdownMenuItem(value: 'user', child: Text('Benutzer')),
-                  DropdownMenuItem(value: 'admin', child: Text('Administrator')),
+                  DropdownMenuItem(
+                    value: 'admin',
+                    child: Text('Administrator'),
+                  ),
                 ],
                 onChanged: (value) {
                   setState(() => _selectedRole = value!);

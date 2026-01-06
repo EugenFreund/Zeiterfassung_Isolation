@@ -483,41 +483,75 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         ),
         trailing: PopupMenuButton<String>(
           onSelected: (String action) => _handleUserAction(action, user),
-          itemBuilder: (BuildContext context) => [
-            const PopupMenuItem<String>(
-              value: 'reset_password',
-              child: Row(
-                children: [
-                  Icon(Icons.lock_reset, size: 20),
-                  SizedBox(width: 8),
-                  Text('Passwort zurücksetzen'),
-                ],
+          itemBuilder: (BuildContext context) {
+            final authNotifier = Provider.of<AuthStateNotifier>(
+              context,
+              listen: false,
+            );
+            final currentUserId = authNotifier.state.profile?.userId;
+            final isOwnAccount = currentUserId == user.id;
+
+            return [
+              const PopupMenuItem<String>(
+                value: 'reset_password',
+                child: Row(
+                  children: [
+                    Icon(Icons.lock_reset, size: 20),
+                    SizedBox(width: 8),
+                    Text('Passwort zurücksetzen'),
+                  ],
+                ),
               ),
-            ),
-            PopupMenuItem<String>(
-              value: user.isActivated ? 'deactivate' : 'activate',
-              child: Row(
-                children: [
-                  Icon(
-                    user.isActivated ? Icons.block : Icons.check_circle,
-                    size: 20,
+              PopupMenuItem<String>(
+                value: user.isActivated ? 'deactivate' : 'activate',
+                child: Row(
+                  children: [
+                    Icon(
+                      user.isActivated ? Icons.block : Icons.check_circle,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(user.isActivated ? 'Deaktivieren' : 'Aktivieren'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem<String>(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit, size: 20),
+                    SizedBox(width: 8),
+                    Text('Bearbeiten'),
+                  ],
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'delete',
+                enabled: !isOwnAccount,
+                child: Tooltip(
+                  message: isOwnAccount
+                      ? 'Sie können sich nicht selbst löschen'
+                      : '',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.delete,
+                        size: 20,
+                        color: isOwnAccount ? Colors.grey : Colors.red,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Löschen',
+                        style: TextStyle(
+                          color: isOwnAccount ? Colors.grey : Colors.red,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Text(user.isActivated ? 'Deaktivieren' : 'Aktivieren'),
-                ],
+                ),
               ),
-            ),
-            const PopupMenuItem<String>(
-              value: 'edit',
-              child: Row(
-                children: [
-                  Icon(Icons.edit, size: 20),
-                  SizedBox(width: 8),
-                  Text('Bearbeiten'),
-                ],
-              ),
-            ),
-          ],
+            ];
+          },
         ),
       ),
     );
@@ -551,11 +585,28 @@ class _UserManagementScreenState extends State<UserManagementScreen>
       return 'vor ${difference.inMinutes} Min.';
     } else if (difference.inHours < 24) {
       return 'vor ${difference.inHours} Std.';
-    } else if (difference.inDays < 7) {
-      return 'vor ${difference.inDays} Tag(en)';
     } else {
       return '${lastLogin.day}.${lastLogin.month}.${lastLogin.year}';
     }
+  }
+
+  /// Hilfsmethode zum Aktualisieren eines Benutzers im lokalen State
+  void _updateLocalUser(AdminUser updatedUser) {
+    setState(() {
+      final index = _allUsers.indexWhere((u) => u.id == updatedUser.id);
+      if (index != -1) {
+        _allUsers[index] = updatedUser;
+        _applyFilters();
+      }
+    });
+  }
+
+  /// Hilfsmethode zum Entfernen eines Benutzers aus dem lokalen State
+  void _removeLocalUser(String userId) {
+    setState(() {
+      _allUsers.removeWhere((u) => u.id == userId);
+      _applyFilters();
+    });
   }
 
   /// Behandelt Benutzer-Aktionen
@@ -570,6 +621,9 @@ class _UserManagementScreenState extends State<UserManagementScreen>
         break;
       case 'edit':
         _showEditUserDialog(user);
+        break;
+      case 'delete':
+        _showDeleteConfirmationDialog(user);
         break;
     }
   }
@@ -626,24 +680,13 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
       final temporaryPassword = response.temporaryPassword ?? '';
 
-      // Zeige Erfolgsmeldung
+      // Aktualisiere Benutzerliste
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white),
-                const SizedBox(width: 8),
-                Text('Passwort für ${user.fullName} erfolgreich zurückgesetzt'),
-              ],
-            ),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-
-        // Aktualisiere Benutzerliste
-        _loadUsers();
+        // Bei Passwort-Reset laden wir zur Sicherheit neu,
+        // da sich ggf. Audit-Daten ändern könnten,
+        // aber wir könnten es auch lassen, wenn nur das Passwort betroffen ist.
+        // Für jetzt lassen wir es beim Alten oder optimieren es auch weg.
+        // _loadUsers();
       }
 
       return temporaryPassword;
@@ -687,8 +730,8 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           ),
         );
 
-        // Aktualisiere Benutzerliste
-        _loadUsers();
+        // Aktualisiere Benutzer lokal statt neu zu laden
+        _updateLocalUser(user.copyWith(isActivated: !user.isActivated));
       }
     } catch (error) {
       if (mounted) {
@@ -739,8 +782,15 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           ),
         );
 
-        // Aktualisiere Benutzerliste
-        _loadUsers();
+        // Aktualisiere Benutzer lokal basierend auf dem Request
+        // Da AdminUser immutable ist, nutzen wir copyWith
+        final updatedUser = user.copyWith(
+          firstName: request.firstName,
+          lastName: request.lastName,
+          role: request.role,
+          isActivated: request.isActivated,
+        );
+        _updateLocalUser(updatedUser);
       }
     } catch (error) {
       if (mounted) {
@@ -749,6 +799,113 @@ class _UserManagementScreenState extends State<UserManagementScreen>
           error,
           title: 'Benutzer-Update fehlgeschlagen',
           showRetry: false,
+        );
+      }
+    }
+  }
+
+  /// Zeigt Bestätigungsdialog für Benutzer-Löschung
+  void _showDeleteConfirmationDialog(AdminUser user) {
+    showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.warning, color: Colors.red),
+              const SizedBox(width: 8),
+              const Text('Benutzer löschen'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Möchten Sie den Benutzer "${user.fullName}" wirklich löschen?',
+                style: const TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Der Benutzer wird deaktiviert und kann sich nicht mehr anmelden. Die Daten bleiben für Audit-Zwecke erhalten.',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Abbrechen'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Löschen'),
+            ),
+          ],
+        );
+      },
+    ).then((confirmed) {
+      if (confirmed == true) {
+        _handleDeleteUser(user);
+      }
+    });
+  }
+
+  /// Führt die Benutzer-Löschung durch
+  Future<void> _handleDeleteUser(AdminUser user) async {
+    try {
+      await RetryMechanism.executeWithRetry(
+        () => _adminService.deleteUser(user.id),
+        maxRetries: 2,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                Text('${user.fullName} wurde erfolgreich gelöscht'),
+              ],
+            ),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+
+        // Entferne Benutzer lokal
+        _removeLocalUser(user.id);
+      }
+    } catch (error) {
+      if (mounted) {
+        AdminErrorHandler.showErrorDialog(
+          context,
+          error,
+          title: 'Benutzer-Löschung fehlgeschlagen',
+          showRetry: true,
+          onRetry: () => _handleDeleteUser(user),
         );
       }
     }

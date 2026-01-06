@@ -614,6 +614,54 @@ class AdminService {
     );
   }
 
+  /// Löscht einen Benutzer (Soft-Delete)
+  /// Implementiert DELETE /api/v1/admin/users/{id}
+  Future<void> deleteUser(String userId) async {
+    try {
+      _logger.d('AdminService.deleteUser() - Lösche Benutzer: $userId');
+      
+      if (userId.trim().isEmpty) {
+        throw AuthException(
+          AuthErrorType.invalidCredentials,
+          'Benutzer-ID ist erforderlich',
+        );
+      }
+      
+      await _apiClient.delete(ApiEndpoints.adminDeleteUser(userId));
+      
+      _logger.i('AdminService.deleteUser() - Benutzer erfolgreich gelöscht: $userId');
+      _logger.i('AUDIT: Admin hat Benutzer $userId gelöscht (Soft-Delete)');
+      
+    } catch (e) {
+      _logger.e('AdminService.deleteUser() - Fehler beim Löschen des Benutzers: $e');
+      
+      if (e is ApiException) {
+        if (e.errorType == ApiErrorType.notFoundError) {
+          throw AuthException(
+            AuthErrorType.userNotFound,
+            'Benutzer mit ID $userId wurde nicht gefunden',
+          );
+        }
+        if (e.errorType == ApiErrorType.validationError) {
+          throw AuthException(
+            AuthErrorType.invalidCredentials,
+            e.message,
+          );
+        }
+        throw _convertApiExceptionToAuthException(e, 'Fehler beim Löschen des Benutzers');
+      }
+      
+      if (e is AuthException) {
+        rethrow;
+      }
+      
+      throw AuthException(
+        AuthErrorType.serverError,
+        'Unerwarteter Fehler beim Löschen des Benutzers: $e',
+      );
+    }
+  }
+
   /// Konvertiert ApiException zu AuthException für UI-Kompatibilität
   AuthException _convertApiExceptionToAuthException(ApiException apiException, String context) {
     switch (apiException.errorType) {

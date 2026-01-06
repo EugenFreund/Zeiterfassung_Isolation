@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/admin_user.dart';
+import 'temporary_password_dialog.dart';
 
 /// Dialog für das Zurücksetzen von Benutzerpasswörtern
-/// 
+///
 /// Ermöglicht Administratoren das Auswählen eines Benutzers und
 /// das Zurücksetzen dessen Passworts mit Bestätigung
 class PasswordResetDialog extends StatefulWidget {
@@ -115,7 +116,9 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
                     children: [
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: user.isAdmin ? Colors.blue : Colors.green,
+                        backgroundColor: user.isAdmin
+                            ? Colors.blue
+                            : Colors.green,
                         child: Text(
                           '${user.firstName.isNotEmpty ? user.firstName[0] : '?'}${user.lastName.isNotEmpty ? user.lastName[0] : '?'}',
                           style: const TextStyle(
@@ -245,7 +248,9 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
                   children: [
                     CircleAvatar(
                       radius: 20,
-                      backgroundColor: _selectedUser!.isAdmin ? Colors.blue : Colors.green,
+                      backgroundColor: _selectedUser!.isAdmin
+                          ? Colors.blue
+                          : Colors.green,
                       child: Text(
                         '${_selectedUser!.firstName.isNotEmpty ? _selectedUser!.firstName[0] : '?'}${_selectedUser!.lastName.isNotEmpty ? _selectedUser!.lastName[0] : '?'}',
                         style: const TextStyle(
@@ -387,116 +392,12 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
 
   /// Erstellt den Erfolgsdialog mit temporärem Passwort
   Widget _buildSuccessDialog() {
-    return AlertDialog(
-      title: const Row(
-        children: [
-          Icon(Icons.check_circle, color: Colors.green),
-          SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              'Passwort zurückgesetzt',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Das Passwort für ${_selectedUser!.fullName} wurde erfolgreich zurückgesetzt.',
-            style: const TextStyle(fontSize: 14),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.green.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Temporäres Passwort:',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _temporaryPassword!,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.copy, size: 20),
-                        onPressed: () async {
-                          await Clipboard.setData(ClipboardData(text: _temporaryPassword!));
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Passwort in Zwischenablage kopiert'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          }
-                        },
-                        tooltip: 'In Zwischenablage kopieren',
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.orange.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.warning, color: Colors.orange, size: 20),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Bitte teilen Sie dem Benutzer das temporäre Passwort sicher mit und bitten Sie ihn, es sofort zu ändern.',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        ElevatedButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Schließen'),
-        ),
-      ],
+    return TemporaryPasswordDialog(
+      title: 'Passwort zurückgesetzt',
+      message:
+          'Das Passwort für ${_selectedUser!.fullName} wurde erfolgreich zurückgesetzt.',
+      temporaryPassword: _temporaryPassword!,
+      userName: _selectedUser!.fullName,
     );
   }
 
@@ -512,7 +413,7 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
     try {
       // Rufe die Callback-Funktion auf und erhalte das temporäre Passwort
       final tempPassword = await widget.onResetPassword(_selectedUser!);
-      
+
       setState(() {
         _temporaryPassword = tempPassword;
         _isLoading = false;

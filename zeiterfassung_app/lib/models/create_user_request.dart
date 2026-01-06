@@ -7,12 +7,14 @@ class CreateUserRequest {
   final String lastName;
   final String role;
   final String adminId;
+  final bool isActivated;
 
   const CreateUserRequest({
     required this.firstName,
     required this.lastName,
     required this.role,
     required this.adminId,
+    this.isActivated = false,
   });
 
   /// Erstellt CreateUserRequest aus JSON-Daten
@@ -22,6 +24,7 @@ class CreateUserRequest {
       lastName: json['lastName'] as String? ?? '',
       role: json['role'] as String? ?? 'user',
       adminId: json['adminId'] as String? ?? '',
+      isActivated: json['isActivated'] as bool? ?? false,
     );
   }
 
@@ -32,6 +35,7 @@ class CreateUserRequest {
       'lastName': lastName,
       'role': role,
       'adminId': adminId,
+      'isActivated': isActivated,
     };
   }
 
@@ -71,18 +75,20 @@ class CreateUserRequest {
     String? lastName,
     String? role,
     String? adminId,
+    bool? isActivated,
   }) {
     return CreateUserRequest(
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       role: role ?? this.role,
       adminId: adminId ?? this.adminId,
+      isActivated: isActivated ?? this.isActivated,
     );
   }
 
   @override
   String toString() {
-    return 'CreateUserRequest(firstName: $firstName, lastName: $lastName, role: $role, adminId: $adminId)';
+    return 'CreateUserRequest(firstName: $firstName, lastName: $lastName, role: $role, adminId: $adminId, isActivated: $isActivated)';
   }
 
   @override
@@ -92,11 +98,12 @@ class CreateUserRequest {
         other.firstName == firstName &&
         other.lastName == lastName &&
         other.role == role &&
-        other.adminId == adminId;
+        other.adminId == adminId &&
+        other.isActivated == isActivated;
   }
 
   @override
   int get hashCode {
-    return Object.hash(firstName, lastName, role, adminId);
+    return Object.hash(firstName, lastName, role, adminId, isActivated);
   }
 }

@@ -58,6 +58,9 @@ class ApiEndpoints {
   /// Gibt die vollständige URL für Password-Reset zurück
   static String adminResetPassword(String userId) => '/admin/users/$userId/reset-password';
   
+  /// Gibt die vollständige URL für User-Delete (Soft-Delete) zurück
+  static String adminDeleteUser(String userId) => '/admin/users/$userId';
+  
   /// Gibt die vollständige URL für einen spezifischen TimeEntry zurück
   static String timeEntryById(String entryId) => '/timeentries/$entryId';
 }
