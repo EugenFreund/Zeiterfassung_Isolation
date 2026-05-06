@@ -191,6 +191,9 @@ public class LoginResponse
     
     [JsonPropertyName("expiresAt")]
     public DateTime? ExpiresAt { get; set; }
+
+    [JsonPropertyName("needsPasswordReset")]
+    public bool NeedsPasswordReset { get; set; }
 }
 
 // Generic API Response

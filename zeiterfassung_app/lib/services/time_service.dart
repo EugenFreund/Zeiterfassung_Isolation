@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'package:logger/logger.dart';
 import '../models/action_type.dart';
 import '../models/work_status.dart';
 import '../models/location_info.dart';
@@ -6,6 +7,7 @@ import '../utils/time_utils.dart';
 import 'storage_service.dart';
 import 'gps_service.dart';
 import 'time_entry_service.dart';
+import '../models/api_exception.dart';
 
 class _ActionQueueItem {
   final ActionType action;
@@ -20,6 +22,7 @@ class TimeService {
   final GPSService _gpsService;
   final TimeEntryService _timeEntryService;
   final Future<String> Function() getUserId;
+  final Logger _logger;
 
   final Queue<_ActionQueueItem> _actionQueue = Queue();
   bool _isProcessingQueue = false;
@@ -29,9 +32,11 @@ class TimeService {
     required GPSService gpsService,
     required TimeEntryService timeEntryService,
     required this.getUserId,
+    required Logger logger,
   }) : _storageService = storageService,
        _gpsService = gpsService,
-       _timeEntryService = timeEntryService;
+       _timeEntryService = timeEntryService,
+       _logger = logger;
 
   /// Zeichnet eine Aktion auf (kommen, gehen, pauseStart, pauseEnd)
   Future<void> recordAction(
@@ -61,12 +66,21 @@ class TimeService {
     if (_isProcessingQueue) return;
     _isProcessingQueue = true;
 
-    while (_actionQueue.isNotEmpty) {
-      final item = _actionQueue.removeFirst();
-      await _processActionInBackground(item);
+    try {
+      while (_actionQueue.isNotEmpty) {
+        final item = _actionQueue.removeFirst();
+        try {
+          await _processActionInBackground(item);
+        } catch (e) {
+          // Bei Fehlern die Queue-Verarbeitung sofort stoppen
+          // Die verbleibenden Elemente bleiben in der Queue für den nächsten Versuch
+          _logger.e('Fehler bei Queue-Verarbeitung. Stoppe Queue: $e');
+          break;
+        }
+      }
+    } finally {
+      _isProcessingQueue = false;
     }
-
-    _isProcessingQueue = false;
   }
 
   /// Verarbeitet eine einzelne Aktion komplett im Hintergrund
@@ -76,10 +90,30 @@ class TimeService {
       final locationInfo = await _gpsService.getCurrentLocation();
 
       // Direkt über neue API senden
-      await _sendTimeEntryAsync(item.action, locationInfo, item.onSuccess, item.onFailure);
+      await _sendTimeEntryAsync(
+        item.action,
+        locationInfo,
+        item.onSuccess,
+        item.onFailure,
+      );
     } catch (e) {
-      // Bei GPS-Fehlern ohne Standortdaten senden
-      await _sendTimeEntryAsync(item.action, null, item.onSuccess, item.onFailure);
+      // Bei GPS-Fehlern ohne Standortdaten versuchen
+      if (e is! ApiException) {
+        try {
+          await _sendTimeEntryAsync(
+            item.action,
+            null,
+            item.onSuccess,
+            item.onFailure,
+          );
+          return;
+        } catch (innerError) {
+          // Auch zweiter Versuch fehlgeschlagen
+          rethrow;
+        }
+      }
+      // API-Fehler (z.B. Sequence) direkt weiterreichen
+      rethrow;
     }
   }
 
@@ -93,7 +127,7 @@ class TimeService {
     try {
       // Konvertiere ActionType zu API EntryType
       final entryType = _mapActionToEntryType(action);
-      
+
       // Sende direkt über neue API
       await _timeEntryService.createTimeEntry(
         entryType: entryType,
@@ -104,18 +138,36 @@ class TimeService {
 
       onSuccess?.call();
     } catch (e) {
-      // Bei API-Fehlern lokale Speicherung für Offline-Sync
+      // Spezifische Behandlung für Sequenzfehler (400 Bad Request)
+      final isSequenceError = e.toString().contains(
+        'Zeiterfassungssequenz ist ungültig',
+      );
+
+      if (isSequenceError) {
+        // Status vom Server neu laden um wieder synchron zu sein
+        await refreshWorkStatusFromServer();
+
+        // Bei Sequenzfehlern NICHT lokal speichern, da der Eintrag
+        // nie erfolgreich sein wird (er ist logisch falsch für den aktuellen Status)
+        onFailure?.call();
+        return;
+      }
+
+      // Bei anderen API-Fehlern (z.B. Offline) lokale Speicherung für Offline-Sync
       await _saveForOfflineSync(action, locationInfo);
       onFailure?.call();
     }
   }
 
   /// Speichert Eintrag für Offline-Synchronisation
-  Future<void> _saveForOfflineSync(ActionType action, LocationInfo? locationInfo) async {
+  Future<void> _saveForOfflineSync(
+    ActionType action,
+    LocationInfo? locationInfo,
+  ) async {
     // Erstelle lokalen TimeEntry für Offline-Speicherung
     final userId = await getUserId();
     final timestamp = DateTime.now();
-    
+
     // Erstelle ein einfaches Map für lokale Speicherung
     final offlineEntry = {
       'id': '${timestamp.millisecondsSinceEpoch}_${action.name}',
@@ -126,7 +178,7 @@ class TimeService {
       'deviceInfo': 'Flutter App',
       'synced': false,
     };
-    
+
     // Speichere in lokaler Storage für späteren Sync
     await _storageService.savePendingTimeEntry(offlineEntry);
   }
@@ -142,6 +194,45 @@ class TimeService {
         return 'pause_start';
       case ActionType.pauseEnd:
         return 'pause_end';
+    }
+  }
+
+  /// Aktualisiert den lokalen WorkStatus basierend auf dem Backend
+  /// Dies stellt sicher, dass UI und Backend synchron sind
+  Future<void> refreshWorkStatusFromServer() async {
+    try {
+      // Letzten Eintrag direkt von der API abrufen
+      final lastEntry = await _timeEntryService.getLastTimeEntry();
+
+      if (lastEntry == null || lastEntry.id.isEmpty) {
+        // Falls kein Eintrag vorhanden ist, auf Start-Zustand setzen
+        await _storageService.setWorkStatus(WorkStatus.notStarted);
+        return;
+      }
+
+      WorkStatus newStatus;
+      final type = lastEntry.entryType.toLowerCase();
+
+      switch (type) {
+        case 'start':
+        case 'pause_end':
+          newStatus = WorkStatus.working;
+          break;
+        case 'pause_start':
+          newStatus = WorkStatus.onBreak;
+          break;
+        case 'end':
+          newStatus = WorkStatus.notStarted;
+          break;
+        default:
+          newStatus = WorkStatus.notStarted;
+          break;
+      }
+
+      await _storageService.setWorkStatus(newStatus);
+    } catch (e) {
+      // Bei Fehlern (z.B. Offline) behalten wir den lokalen Status bei
+      // da die offline gespeicherten Aktionen Vorrang haben könnten
     }
   }
 
@@ -188,8 +279,10 @@ class TimeService {
       for (final entry in pendingEntries) {
         try {
           // Konvertiere zurück zu API-Format
-          final locationInfo = entry['locationInfo'] != null 
-              ? LocationInfo.fromJson(entry['locationInfo'] as Map<String, dynamic>)
+          final locationInfo = entry['locationInfo'] != null
+              ? LocationInfo.fromJson(
+                  entry['locationInfo'] as Map<String, dynamic>,
+                )
               : null;
 
           // Sende über neue API
@@ -204,12 +297,17 @@ class TimeService {
           await _storageService.removePendingTimeEntry(entry['id'] as String);
           onEntryProcessed?.call();
         } catch (e) {
-          // Einzelner Eintrag fehlgeschlagen - weiter mit nächstem
-          continue;
+          // Kritischer Fehler bei der Synchronisation eines Eintrags.
+          // Wir müssen den Loop abbrechen, da nachfolgende Einträge
+          // wahrscheinlich auf diesem aufbauen (Sequenz-Abhängigkeit).
+          _logger.w(
+            'Sync-Fehler bei Eintrag ${entry['id']}: $e. Breche Synchronization ab.',
+          );
+          rethrow;
         }
       }
     } catch (e) {
-      // Fehler beim Laden der ausstehenden Einträge
+      // Fehler beim Laden der ausstehenden Einträge oder Abbruch durch rethrow
       rethrow;
     }
   }

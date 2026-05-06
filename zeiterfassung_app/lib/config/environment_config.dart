@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Environment-spezifische Konfiguration für verschiedene Deployment-Umgebungen
 ///
 /// Ermöglicht einfaches Wechseln zwischen lokaler Entwicklung, Staging und Production
@@ -144,13 +146,13 @@ class EnvironmentConfig {
   static void printConfigurationInfo() {
     if (!isDebugMode) return;
 
-    print('=== Environment Configuration ===');
-    print('Environment: ${current.name}');
-    print('API URL: $fullApiUrl');
-    print('Debug Mode: $isDebugMode');
-    print('SSL Validation: $validateSslCertificates');
-    print('Timeout: ${requestTimeout.inSeconds}s');
-    print('================================');
+    debugPrint('=== Environment Configuration ===');
+    debugPrint('Environment: ${current.name}');
+    debugPrint('API URL: $fullApiUrl');
+    debugPrint('Debug Mode: $isDebugMode');
+    debugPrint('SSL Validation: $validateSslCertificates');
+    debugPrint('Timeout: ${requestTimeout.inSeconds}s');
+    debugPrint('================================');
   }
 }
 

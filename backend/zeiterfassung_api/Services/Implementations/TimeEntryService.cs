@@ -325,7 +325,7 @@ public class TimeEntryService : ITimeEntryService
                 return null;
             }
 
-            var targetDate = workDate?.Date ?? DateTime.Today;
+            var targetDate = workDate?.Date ?? DateTime.UtcNow.Date;
 
             _logger.LogDebug("Suche letzten Zeiterfassungseintrag für Benutzer {UserId} am {WorkDate}", 
                 userId, targetDate);

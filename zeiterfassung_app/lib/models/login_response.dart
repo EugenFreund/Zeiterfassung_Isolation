@@ -11,6 +11,7 @@ class LoginResponse {
   final bool isAdmin;
   final DateTime expiresAt;
   final String message;
+  final bool needsPasswordReset;
 
   LoginResponse({
     required this.success,
@@ -22,6 +23,7 @@ class LoginResponse {
     required this.isAdmin,
     required this.expiresAt,
     required this.message,
+    this.needsPasswordReset = false,
   });
 
   /// Vollständiger Name des Benutzers
@@ -42,16 +44,21 @@ class LoginResponse {
   /// Erstellt LoginResponse aus JSON
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
     // Validierung der Pflichtfelder
-    if (json['token'] == null || json['token'].toString().isEmpty) {
-      throw ArgumentError('JWT Token ist erforderlich');
-    }
     if (json['userId'] == null || json['userId'].toString().isEmpty) {
       throw ArgumentError('userId ist erforderlich');
     }
 
+    final needsPasswordReset = json['needsPasswordReset'] as bool? ?? false;
+
+    // Wenn Passwort-Reset nötig ist, darf der Token leer sein
+    if (!needsPasswordReset &&
+        (json['token'] == null || json['token'].toString().isEmpty)) {
+      throw ArgumentError('JWT Token ist erforderlich');
+    }
+
     return LoginResponse(
       success: json['success'] as bool? ?? true,
-      token: json['token'] as String,
+      token: (json['token'] as String?) ?? '',
       userId: json['userId'] as String,
       firstName: json['firstName'] as String? ?? '',
       lastName: json['lastName'] as String? ?? '',
@@ -61,6 +68,7 @@ class LoginResponse {
           ? DateTime.parse(json['expiresAt'] as String)
           : DateTime.now().add(const Duration(hours: 24)), // Fallback: 24h
       message: json['message'] as String? ?? 'Login erfolgreich',
+      needsPasswordReset: needsPasswordReset,
     );
   }
 
@@ -76,6 +84,7 @@ class LoginResponse {
       'isAdmin': isAdmin,
       'expiresAt': expiresAt.toIso8601String(),
       'message': message,
+      'needsPasswordReset': needsPasswordReset,
     };
   }
 
@@ -90,6 +99,7 @@ class LoginResponse {
     bool? isAdmin,
     DateTime? expiresAt,
     String? message,
+    bool? needsPasswordReset,
   }) {
     return LoginResponse(
       success: success ?? this.success,
@@ -101,6 +111,7 @@ class LoginResponse {
       isAdmin: isAdmin ?? this.isAdmin,
       expiresAt: expiresAt ?? this.expiresAt,
       message: message ?? this.message,
+      needsPasswordReset: needsPasswordReset ?? this.needsPasswordReset,
     );
   }
 

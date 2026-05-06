@@ -50,7 +50,7 @@ services:
       JwtSettings__SecretKey: "production-jwt-secret-key-that-is-at-least-32-characters-long"
       JwtSettings__Issuer: "ZeiterfassungApi"
       JwtSettings__Audience: "ZeiterfassungApp"
-      JwtSettings__ExpirationInMinutes: "60"
+      JwtSettings__ExpirationInMinutes: "43200"
       
       # CORS-Konfiguration
       Cors__AllowedOrigins__0: "http://localhost:3000"

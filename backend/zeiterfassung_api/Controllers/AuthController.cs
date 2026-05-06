@@ -128,7 +128,10 @@ public class AuthController : ControllerBase
                 Role = result.User.Role,
                 IsAdmin = result.User.IsAdmin,
                 ExpiresAt = result.ExpiresAt,
-                Message = "Login erfolgreich"
+                NeedsPasswordReset = result.NeedsPasswordReset,
+                Message = result.NeedsPasswordReset 
+                    ? "Passwort-Setup erforderlich" 
+                    : "Login erfolgreich"
             };
 
             return Ok(response);
@@ -136,6 +139,74 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Fehler bei Login");
+            return StatusCode(500, new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Ein interner Fehler ist aufgetreten",
+                ErrorMessage = ex.Message
+            });
+        }
+    }
+    
+    /// <summary>
+    /// Erneuert ein bestehendes JWT-Token
+    /// </summary>
+    /// <returns>Neues JWT-Token und Benutzerinformationen</returns>
+    /// <response code="200">Token erfolgreich erneuert</response>
+    /// <response code="401">Token ungültig oder Benutzer inaktiv</response>
+    /// <response code="500">Interner Serverfehler</response>
+    [HttpPost("refresh")]
+    [Authorize]
+    [ProducesResponseType(typeof(LoginResponse), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> Refresh()
+    {
+        try
+        {
+            // Token aus dem Authorization-Header extrahieren
+            string? token = Request.Headers.Authorization.FirstOrDefault()?.Split(" ").Last();
+            
+            if (string.IsNullOrEmpty(token))
+            {
+                return Unauthorized(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Token nicht im Header gefunden"
+                });
+            }
+
+            _logger.LogInformation("Token-Refresh angefordert");
+
+            var result = await _authService.RefreshTokenAsync(token);
+
+            if (!result.IsSuccess)
+            {
+                return Unauthorized(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = result.ErrorMessage ?? "Token-Refresh fehlgeschlagen"
+                });
+            }
+
+            var response = new LoginResponse
+            {
+                Success = true,
+                Token = result.Token!,
+                UserId = result.User!.Id,
+                FirstName = result.User.FirstName,
+                LastName = result.User.LastName,
+                Role = result.User.Role,
+                IsAdmin = result.User.IsAdmin,
+                ExpiresAt = result.ExpiresAt,
+                Message = "Sitzung erfolgreich verlängert"
+            };
+
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Fehler bei Token-Refresh");
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,

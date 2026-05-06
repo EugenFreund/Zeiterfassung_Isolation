@@ -1,10 +1,11 @@
 import 'package:logger/logger.dart';
+import 'app_logger.dart';
 import 'environment_config.dart';
 
 /// Helper-Klasse für Konfigurationsmanagement mit Environment-Variable-Unterstützung
 class ConfigHelper {
-  static final Logger _logger = Logger();
-  
+  static final Logger _logger = AppLogger.create();
+
   /// Lädt die API-Base-URL mit Environment-Variable-Override
   static String getApiBaseUrl() {
     // Prüfe Environment-Variable zuerst
@@ -13,70 +14,84 @@ class ConfigHelper {
       _logger.i('Verwende API Base URL aus Environment-Variable: $envBaseUrl');
       return envBaseUrl;
     }
-    
+
     // Fallback auf Umgebungskonfiguration
     return EnvironmentConfig.apiConfig.baseUrl;
   }
-  
+
   /// Lädt die JWT-Konfiguration mit Environment-Variable-Override
   static JwtConfig getJwtConfig() {
     const jwtSecret = String.fromEnvironment('JWT_SECRET');
-    const jwtIssuer = String.fromEnvironment('JWT_ISSUER', defaultValue: 'ZeiterfassungApi');
-    const jwtAudience = String.fromEnvironment('JWT_AUDIENCE', defaultValue: 'ZeiterfassungApp');
-    
+    const jwtIssuer = String.fromEnvironment(
+      'JWT_ISSUER',
+      defaultValue: 'ZeiterfassungApi',
+    );
+    const jwtAudience = String.fromEnvironment(
+      'JWT_AUDIENCE',
+      defaultValue: 'ZeiterfassungApp',
+    );
+
     return JwtConfig(
       secret: jwtSecret,
       issuer: jwtIssuer,
       audience: jwtAudience,
     );
   }
-  
+
   /// Lädt die Logging-Konfiguration mit Environment-Variable-Override
   static LoggingConfig getLoggingConfig() {
     const enableLogging = bool.fromEnvironment('ENABLE_LOGGING');
     const logLevel = String.fromEnvironment('LOG_LEVEL');
     const enableNetworkLogging = bool.fromEnvironment('ENABLE_NETWORK_LOGGING');
-    
+
     final envConfig = EnvironmentConfig.apiConfig;
-    
+
     return LoggingConfig(
       enableLogging: enableLogging || envConfig.enableLogging,
       logLevel: logLevel.isNotEmpty ? logLevel : envConfig.logLevel,
-      enableNetworkLogging: enableNetworkLogging || envConfig.enableNetworkLogging,
+      enableNetworkLogging:
+          enableNetworkLogging || envConfig.enableNetworkLogging,
     );
   }
-  
+
   /// Lädt die Timeout-Konfiguration mit Environment-Variable-Override
   static TimeoutConfig getTimeoutConfig() {
     const connectTimeoutEnv = int.fromEnvironment('CONNECT_TIMEOUT_SECONDS');
     const receiveTimeoutEnv = int.fromEnvironment('RECEIVE_TIMEOUT_SECONDS');
     const sendTimeoutEnv = int.fromEnvironment('SEND_TIMEOUT_SECONDS');
     const maxRetriesEnv = int.fromEnvironment('MAX_RETRIES');
-    
+
     final envConfig = EnvironmentConfig.apiConfig;
-    
+
     return TimeoutConfig(
-      connectTimeoutSeconds: connectTimeoutEnv > 0 ? connectTimeoutEnv : envConfig.connectTimeoutSeconds,
-      receiveTimeoutSeconds: receiveTimeoutEnv > 0 ? receiveTimeoutEnv : envConfig.receiveTimeoutSeconds,
-      sendTimeoutSeconds: sendTimeoutEnv > 0 ? sendTimeoutEnv : envConfig.sendTimeoutSeconds,
+      connectTimeoutSeconds: connectTimeoutEnv > 0
+          ? connectTimeoutEnv
+          : envConfig.connectTimeoutSeconds,
+      receiveTimeoutSeconds: receiveTimeoutEnv > 0
+          ? receiveTimeoutEnv
+          : envConfig.receiveTimeoutSeconds,
+      sendTimeoutSeconds: sendTimeoutEnv > 0
+          ? sendTimeoutEnv
+          : envConfig.sendTimeoutSeconds,
       maxRetries: maxRetriesEnv > 0 ? maxRetriesEnv : envConfig.maxRetries,
       retryDelaySeconds: envConfig.retryDelaySeconds,
     );
   }
-  
+
   /// Lädt die SSL-Konfiguration mit Environment-Variable-Override
   static SslConfig getSslConfig() {
     const enableSslPinning = bool.fromEnvironment('ENABLE_SSL_PINNING');
     const allowSelfSigned = bool.fromEnvironment('ALLOW_SELF_SIGNED_CERTS');
-    
+
     final envConfig = EnvironmentConfig.apiConfig;
-    
+
     return SslConfig(
       enableSslPinning: enableSslPinning || envConfig.enableSslPinning,
-      allowSelfSignedCertificates: allowSelfSigned || envConfig.allowSelfSignedCertificates,
+      allowSelfSignedCertificates:
+          allowSelfSigned || envConfig.allowSelfSignedCertificates,
     );
   }
-  
+
   /// Erstellt eine vollständige App-Konfiguration
   static AppConfig createAppConfig() {
     return AppConfig(
@@ -88,43 +103,47 @@ class ConfigHelper {
       environment: EnvironmentConfig.currentEnvironment,
     );
   }
-  
+
   /// Validiert alle Konfigurationswerte
   static bool validateAllConfigs() {
     try {
       final appConfig = createAppConfig();
-      
+
       // API Base URL validieren
       final uri = Uri.tryParse(appConfig.apiBaseUrl);
       if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
         _logger.e('Ungültige API Base URL: ${appConfig.apiBaseUrl}');
         return false;
       }
-      
+
       // HTTPS in Production erzwingen
       if (EnvironmentConfig.isProduction && uri.scheme != 'https') {
         _logger.e('Production muss HTTPS verwenden: ${appConfig.apiBaseUrl}');
         return false;
       }
-      
+
       // Timeout-Werte validieren
       final timeoutConfig = appConfig.timeoutConfig;
-      if (timeoutConfig.connectTimeoutSeconds <= 0 || timeoutConfig.connectTimeoutSeconds > 120) {
-        _logger.e('Ungültiger Connect Timeout: ${timeoutConfig.connectTimeoutSeconds}s');
+      if (timeoutConfig.connectTimeoutSeconds <= 0 ||
+          timeoutConfig.connectTimeoutSeconds > 120) {
+        _logger.e(
+          'Ungültiger Connect Timeout: ${timeoutConfig.connectTimeoutSeconds}s',
+        );
         return false;
       }
-      
+
       if (timeoutConfig.maxRetries < 0 || timeoutConfig.maxRetries > 10) {
         _logger.e('Ungültige Max Retries: ${timeoutConfig.maxRetries}');
         return false;
       }
-      
+
       // SSL-Konfiguration in Production validieren
-      if (EnvironmentConfig.isProduction && appConfig.sslConfig.allowSelfSignedCertificates) {
+      if (EnvironmentConfig.isProduction &&
+          appConfig.sslConfig.allowSelfSignedCertificates) {
         _logger.e('Self-signed Certificates sind in Production nicht erlaubt');
         return false;
       }
-      
+
       _logger.d('Alle Konfigurationen sind gültig');
       return true;
     } catch (e) {
@@ -132,13 +151,13 @@ class ConfigHelper {
       return false;
     }
   }
-  
+
   /// Gibt alle Konfigurationswerte für Debugging aus
   static void printAllConfigs() {
     if (EnvironmentConfig.isProduction) return;
-    
+
     final appConfig = createAppConfig();
-    
+
     _logger.i('=== Vollständige App-Konfiguration ===');
     _logger.i('Umgebung: ${appConfig.environment}');
     _logger.i('API Base URL: ${appConfig.apiBaseUrl}');
@@ -146,14 +165,20 @@ class ConfigHelper {
     _logger.i('JWT Audience: ${appConfig.jwtConfig.audience}');
     _logger.i('Logging aktiviert: ${appConfig.loggingConfig.enableLogging}');
     _logger.i('Log Level: ${appConfig.loggingConfig.logLevel}');
-    _logger.i('Network Logging: ${appConfig.loggingConfig.enableNetworkLogging}');
-    _logger.i('Connect Timeout: ${appConfig.timeoutConfig.connectTimeoutSeconds}s');
+    _logger.i(
+      'Network Logging: ${appConfig.loggingConfig.enableNetworkLogging}',
+    );
+    _logger.i(
+      'Connect Timeout: ${appConfig.timeoutConfig.connectTimeoutSeconds}s',
+    );
     _logger.i('Max Retries: ${appConfig.timeoutConfig.maxRetries}');
     _logger.i('SSL Pinning: ${appConfig.sslConfig.enableSslPinning}');
-    _logger.i('Self-signed Certs: ${appConfig.sslConfig.allowSelfSignedCertificates}');
+    _logger.i(
+      'Self-signed Certs: ${appConfig.sslConfig.allowSelfSignedCertificates}',
+    );
     _logger.i('=====================================');
   }
-  
+
   /// Erstellt Environment-Variable-Dokumentation
   static String getEnvironmentVariableDocumentation() {
     return '''
@@ -207,7 +232,7 @@ class JwtConfig {
   final String secret;
   final String issuer;
   final String audience;
-  
+
   const JwtConfig({
     required this.secret,
     required this.issuer,
@@ -220,7 +245,7 @@ class LoggingConfig {
   final bool enableLogging;
   final String logLevel;
   final bool enableNetworkLogging;
-  
+
   const LoggingConfig({
     required this.enableLogging,
     required this.logLevel,
@@ -235,7 +260,7 @@ class TimeoutConfig {
   final int sendTimeoutSeconds;
   final int maxRetries;
   final int retryDelaySeconds;
-  
+
   const TimeoutConfig({
     required this.connectTimeoutSeconds,
     required this.receiveTimeoutSeconds,
@@ -243,7 +268,7 @@ class TimeoutConfig {
     required this.maxRetries,
     required this.retryDelaySeconds,
   });
-  
+
   Duration get connectTimeout => Duration(seconds: connectTimeoutSeconds);
   Duration get receiveTimeout => Duration(seconds: receiveTimeoutSeconds);
   Duration get sendTimeout => Duration(seconds: sendTimeoutSeconds);
@@ -254,7 +279,7 @@ class TimeoutConfig {
 class SslConfig {
   final bool enableSslPinning;
   final bool allowSelfSignedCertificates;
-  
+
   const SslConfig({
     required this.enableSslPinning,
     required this.allowSelfSignedCertificates,
@@ -269,7 +294,7 @@ class AppConfig {
   final TimeoutConfig timeoutConfig;
   final SslConfig sslConfig;
   final String environment;
-  
+
   const AppConfig({
     required this.apiBaseUrl,
     required this.jwtConfig,

@@ -108,8 +108,8 @@ class TemporaryPasswordDialog extends StatelessWidget {
             child: const Row(
               children: [
                 Icon(Icons.warning, color: Colors.orange, size: 20),
-                const SizedBox(width: 8),
-                const Expanded(
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
                     'Bitte teilen Sie das temporäre Passwort sicher mit und bitten Sie den Benutzer, es nach der ersten Anmeldung sofort zu ändern.',
                     style: TextStyle(fontSize: 13),

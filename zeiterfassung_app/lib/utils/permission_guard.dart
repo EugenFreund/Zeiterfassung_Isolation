@@ -22,7 +22,7 @@ class PermissionGuard {
   ]) async {
     final result = await _permissionService.validateAdminAction(action);
 
-    if (result.isDenied && context != null) {
+    if (result.isDenied && context != null && context.mounted) {
       _showPermissionDeniedDialog(context, result.errorMessage);
     }
 
@@ -41,7 +41,7 @@ class PermissionGuard {
   ]) async {
     final result = await _permissionService.checkPermission(authState, action);
 
-    if (result.isDenied && context != null) {
+    if (result.isDenied && context != null && context.mounted) {
       _showPermissionDeniedDialog(context, result.errorMessage);
     }
 

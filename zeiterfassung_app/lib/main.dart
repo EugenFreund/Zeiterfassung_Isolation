@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:logger/logger.dart';
 
 import 'config/service_locator.dart';
 import 'providers/app_state_notifier.dart';
@@ -11,7 +12,7 @@ import 'services/auth_service.dart';
 import 'services/admin_service.dart';
 import 'services/profile_service.dart';
 import 'services/time_entry_service.dart';
-import 'widgets/app_navigator.dart';
+import 'widgets/auth_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,6 +50,7 @@ void main() async {
       final userClaims = await authService.getCurrentUserProfile();
       return userClaims?.userId ?? '';
     },
+    logger: ServiceLocator.get<Logger>(),
   );
 
   // Erstelle AppStateNotifier
@@ -57,8 +59,8 @@ void main() async {
     storageService: storageService,
   );
 
-  // Initialisiere App State
-  await appStateNotifier.initialize();
+  // Initialisiere App State (ENTFERNT: Wird jetzt erst nach Login in MainScreen initialisiert)
+  // await appStateNotifier.initialize();
 
   runApp(
     MyApp(
@@ -103,7 +105,7 @@ class MyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
           useMaterial3: true,
         ),
-        home: const AppNavigator(),
+        home: const AuthGate(),
       ),
     );
   }

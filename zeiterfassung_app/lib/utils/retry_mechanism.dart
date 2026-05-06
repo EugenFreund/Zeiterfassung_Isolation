@@ -27,28 +27,28 @@ class RetryMechanism {
         return await operation();
       } catch (error) {
         attempt++;
-        
+
         // Prüfe ob wir noch weitere Versuche haben
         if (attempt > maxRetries) {
           rethrow;
         }
-        
+
         // Prüfe ob ein Retry sinnvoll ist
         if (shouldRetry != null && !shouldRetry(error)) {
           rethrow;
         }
-        
+
         // Standard-Retry-Logik basierend auf Fehlertyp
         if (!_shouldRetryByDefault(error)) {
           rethrow;
         }
-        
+
         // Benachrichtige über Retry-Versuch
         onRetry?.call(attempt, error);
-        
+
         // Warte mit exponential backoff
         await Future.delayed(currentDelay);
-        
+
         // Erhöhe Delay für nächsten Versuch
         currentDelay = Duration(
           milliseconds: min(
@@ -58,7 +58,7 @@ class RetryMechanism {
         );
       }
     }
-    
+
     // Sollte nie erreicht werden, aber für Typsicherheit
     throw Exception('Retry-Mechanismus: Unerwarteter Zustand');
   }
@@ -71,48 +71,47 @@ class RetryMechanism {
         case ApiErrorType.serverError:
         case ApiErrorType.serverUnavailable:
           return true; // Netzwerk- und Server-Fehler können temporär sein
-        
+
         case ApiErrorType.authenticationError:
         case ApiErrorType.authorizationError:
         case ApiErrorType.validationError:
         case ApiErrorType.notFoundError:
         case ApiErrorType.conflictError:
           return false; // Diese Fehler sind permanent
-        
+
         case ApiErrorType.parseError:
         case ApiErrorType.cancelled:
         case ApiErrorType.unknown:
-        default:
           return false; // Unbekannte Fehler nicht wiederholen
       }
     }
-    
+
     if (error is AuthException) {
       switch (error.type) {
         case AuthErrorType.networkError:
         case AuthErrorType.serverError:
           return true; // Netzwerk- und Server-Fehler können temporär sein
-        
+
         case AuthErrorType.invalidCredentials:
         case AuthErrorType.insufficientPermissions:
         case AuthErrorType.userNotFound:
         case AuthErrorType.userAlreadyExists:
           return false; // Diese Fehler sind permanent
-        
+
         case AuthErrorType.unknown:
         default:
           return false; // Unbekannte Fehler nicht wiederholen
       }
     }
-    
+
     // Für andere Exception-Typen: nur bei bestimmten Fehlern wiederholen
-    if (error is TimeoutException || 
+    if (error is TimeoutException ||
         error is SocketException ||
         error.toString().contains('Connection') ||
         error.toString().contains('timeout')) {
       return true;
     }
-    
+
     return false; // Standard: nicht wiederholen
   }
 
@@ -131,12 +130,12 @@ class RetryMechanism {
         // Nur bei Netzwerk- und Server-Fehlern wiederholen
         if (error is AuthException) {
           return error.type == AuthErrorType.networkError ||
-                 error.type == AuthErrorType.serverError;
+              error.type == AuthErrorType.serverError;
         }
         if (error is ApiException) {
           return error.errorType == ApiErrorType.networkError ||
-                 error.errorType == ApiErrorType.serverError ||
-                 error.errorType == ApiErrorType.serverUnavailable;
+              error.errorType == ApiErrorType.serverError ||
+              error.errorType == ApiErrorType.serverUnavailable;
         }
         return false;
       },
@@ -219,12 +218,16 @@ class RetryMechanism {
     Duration maxDelay,
   ) {
     final calculatedDelay = Duration(
-      milliseconds: (initialDelay.inMilliseconds * 
-                    pow(backoffMultiplier, attempt - 1)).round(),
+      milliseconds:
+          (initialDelay.inMilliseconds * pow(backoffMultiplier, attempt - 1))
+              .round(),
     );
-    
+
     return Duration(
-      milliseconds: min(calculatedDelay.inMilliseconds, maxDelay.inMilliseconds),
+      milliseconds: min(
+        calculatedDelay.inMilliseconds,
+        maxDelay.inMilliseconds,
+      ),
     );
   }
 }
@@ -241,21 +244,23 @@ mixin RetryMixin<T extends StatefulWidget> on State<T> {
     return RetryMechanism.executeWithRetry(
       operation,
       maxRetries: maxRetries,
-      onRetry: showRetryFeedback ? (attempt, error) {
-        if (mounted) {
-          final message = operationName != null
-              ? 'Wiederhole $operationName... Versuch $attempt'
-              : 'Wiederhole Vorgang... Versuch $attempt';
-          
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(message),
-              duration: const Duration(seconds: 2),
-              backgroundColor: Colors.orange,
-            ),
-          );
-        }
-      } : null,
+      onRetry: showRetryFeedback
+          ? (attempt, error) {
+              if (mounted) {
+                final message = operationName != null
+                    ? 'Wiederhole $operationName... Versuch $attempt'
+                    : 'Wiederhole Vorgang... Versuch $attempt';
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(message),
+                    duration: const Duration(seconds: 2),
+                    backgroundColor: Colors.orange,
+                  ),
+                );
+              }
+            }
+          : null,
     );
   }
 }

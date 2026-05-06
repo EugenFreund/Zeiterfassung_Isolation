@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_state_notifier.dart';
-import '../services/auth_service.dart';
-import '../models/set_password_request.dart';
 import '../utils/password_validator.dart';
 import '../utils/error_handler.dart';
 import '../utils/loading_state_manager.dart';
@@ -10,7 +8,7 @@ import '../utils/loading_state_manager.dart';
 /// Bildschirm zum Setzen eines neuen Passworts
 ///
 /// Zeigt Eingabefelder für Passwort und Bestätigung mit
-/// Echtzeit-Validierung und Stärke-Indikator
+/// Echtzeit-Validierung über eine Checkliste
 class PasswordSetupScreen extends StatefulWidget {
   const PasswordSetupScreen({super.key});
 
@@ -25,13 +23,9 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
   final _confirmPasswordController = TextEditingController();
 
   bool _isFormValid = false;
-  ValidationResult? _validationResult;
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
   String? _errorMessage;
-
-  // Loading-Operation-ID
-  static const String _setupPasswordOperation = 'setup_password';
 
   @override
   void initState() {
@@ -58,63 +52,35 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
     final isValid = result.isValid && passwordsMatch;
 
     setState(() {
-      _validationResult = result;
       _isFormValid = isValid;
+      // Fehler löschen sobald der User tippt
+      if (_errorMessage != null) {
+        _errorMessage = null;
+      }
     });
   }
 
-  /// Passwort-Setup mit JWT-basierter ASP.NET API
+  /// Passwort-Setup delegiert an AuthStateNotifier
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    await executeWithLoading(
-      _setupPasswordOperation,
-      () async {
+    final authNotifier = context.read<AuthStateNotifier>();
+
+    setState(() {
+      _errorMessage = null;
+    });
+
+    try {
+      await authNotifier.setupPassword(_newPasswordController.text);
+    } catch (e) {
+      if (mounted) {
         setState(() {
-          _errorMessage = null;
+          _errorMessage = _mapPasswordSetupError(e.toString());
         });
-
-        final authService = context.read<AuthService>();
-        final authNotifier = context.read<AuthStateNotifier>();
-        final state = authNotifier.state;
-
-        // Benutzer-ID aus dem aktuellen Auth-State holen
-        final userId = state.pendingUserId;
-        if (userId == null || userId.isEmpty) {
-          throw Exception(
-            'Benutzer-ID nicht verfügbar. Bitte melden Sie sich erneut an.',
-          );
-        }
-
-        // Passwort-Setup über ASP.NET API
-        final setPasswordRequest = SetPasswordRequest(
-          userId: userId,
-          newPassword: _newPasswordController.text,
-          confirmPassword: _confirmPasswordController.text,
-        );
-
-        final setPasswordResponse = await authService.setPassword(
-          setPasswordRequest.userId,
-          setPasswordRequest.newPassword,
-          setPasswordRequest.confirmPassword,
-        );
-
-        if (setPasswordResponse.isSuccessful) {
-          // Nach erfolgreichem Passwort-Setup über AuthStateNotifier weiterleiten
-          await authNotifier.setupPassword(_newPasswordController.text);
-        } else {
-          throw Exception(setPasswordResponse.displayMessage);
-        }
-      },
-      loadingMessage: 'Passwort wird eingerichtet...',
-      onError: (error) {
-        setState(() {
-          _errorMessage = _mapPasswordSetupError(error.toString());
-        });
-      },
-    );
+      }
+    }
   }
 
   /// Mappt Passwort-Setup-Fehler zu benutzerfreundlichen Nachrichten
@@ -136,49 +102,28 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
     return error;
   }
 
-  Color _getStrengthColor() {
-    if (_validationResult == null || !_validationResult!.isValid) {
-      return Colors.red;
-    }
-
-    switch (_validationResult!.strength) {
-      case PasswordStrength.weak:
-        return Colors.orange;
-      case PasswordStrength.medium:
-        return Colors.yellow[700]!;
-      case PasswordStrength.strong:
-        return Colors.green;
-    }
-  }
-
-  String _getStrengthText() {
-    if (_validationResult == null || !_validationResult!.isValid) {
-      return 'Schwach';
-    }
-
-    switch (_validationResult!.strength) {
-      case PasswordStrength.weak:
-        return 'Schwach';
-      case PasswordStrength.medium:
-        return 'Mittel';
-      case PasswordStrength.strong:
-        return 'Stark';
-    }
-  }
-
-  double _getStrengthValue() {
-    if (_validationResult == null || !_validationResult!.isValid) {
-      return 0.33;
-    }
-
-    switch (_validationResult!.strength) {
-      case PasswordStrength.weak:
-        return 0.33;
-      case PasswordStrength.medium:
-        return 0.66;
-      case PasswordStrength.strong:
-        return 1.0;
-    }
+  Widget _buildRequirementItem(String text, bool isMet) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Icon(
+            isMet ? Icons.check_circle : Icons.cancel,
+            color: isMet ? Colors.green : Colors.grey[400],
+            size: 16,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              color: isMet ? Colors.green[700] : Colors.grey[600],
+              decoration: isMet ? TextDecoration.lineThrough : null,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -192,9 +137,7 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
         child: Consumer<AuthStateNotifier>(
           builder: (context, authNotifier, _) {
             final state = authNotifier.state;
-            final isAuthLoading = state.isLoading;
-            final isSettingPassword = isLoading(_setupPasswordOperation);
-            final isAnyLoading = isAuthLoading || isSettingPassword;
+            final isAnyLoading = state.isLoading;
 
             return SingleChildScrollView(
               padding: const EdgeInsets.all(24.0),
@@ -203,42 +146,7 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Begrüßung mit verbesserter Darstellung
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.blue[50],
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.blue[200]!),
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.security,
-                            size: 48,
-                            color: Colors.blue[700],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Hallo ${state.pendingFirstName ?? ""}!',
-                            style: Theme.of(context).textTheme.headlineMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.blue[800],
-                                ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Bitte wählen Sie ein sicheres Passwort für Ihren Account',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: Colors.blue[700]),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 16),
 
                     // Passwort-Anforderungen
                     Container(
@@ -269,13 +177,30 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            '• Mindestens 8 Zeichen\n'
-                            '• Groß- und Kleinbuchstaben\n'
-                            '• Mindestens eine Zahl\n'
-                            '• Mindestens ein Sonderzeichen',
-                            style: TextStyle(fontSize: 12),
+                          const SizedBox(height: 12),
+                          _buildRequirementItem(
+                            'Mindestens 8 Zeichen',
+                            PasswordValidator.hasMinLength(
+                              _newPasswordController.text,
+                            ),
+                          ),
+                          _buildRequirementItem(
+                            'Groß- und Kleinbuchstaben',
+                            PasswordValidator.hasMixedCase(
+                              _newPasswordController.text,
+                            ),
+                          ),
+                          _buildRequirementItem(
+                            'Mindestens eine Zahl',
+                            PasswordValidator.hasNumbers(
+                              _newPasswordController.text,
+                            ),
+                          ),
+                          _buildRequirementItem(
+                            'Mindestens ein Sonderzeichen',
+                            PasswordValidator.hasSpecialCharacters(
+                              _newPasswordController.text,
+                            ),
                           ),
                         ],
                       ),
@@ -317,58 +242,6 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
                       },
                     ),
                     const SizedBox(height: 16),
-
-                    // Passwortstärke-Indikator mit verbesserter Darstellung
-                    if (_newPasswordController.text.isNotEmpty) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _getStrengthColor().withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: _getStrengthColor().withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: LinearProgressIndicator(
-                                    value: _getStrengthValue(),
-                                    backgroundColor: Colors.grey[300],
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      _getStrengthColor(),
-                                    ),
-                                    minHeight: 8,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Text(
-                                  _getStrengthText(),
-                                  style: TextStyle(
-                                    color: _getStrengthColor(),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              PasswordValidator.getStrengthFeedback(
-                                _newPasswordController.text,
-                              ),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: _getStrengthColor(),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
 
                     // Passwort bestätigen
                     TextFormField(
@@ -415,44 +288,14 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
                     if (_errorMessage != null || state.error != null) ...[
                       AdminErrorHandler.buildErrorWidget(
                         _errorMessage ?? state.error!,
-                        onRetry: () {
-                          setState(() {
-                            _errorMessage = null;
-                          });
-                          clearError(_setupPasswordOperation);
-                        },
+                        showIcon: false,
                       ),
                       const SizedBox(height: 16),
                     ],
 
                     // Loading-Indikator
                     if (isAnyLoading) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.blue[50],
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.blue[300]!),
-                        ),
-                        child: Row(
-                          children: [
-                            const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                isSettingPassword
-                                    ? 'Passwort wird eingerichtet...'
-                                    : 'Lädt...',
-                                style: TextStyle(color: Colors.blue[700]),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const Center(child: CircularProgressIndicator()),
                       const SizedBox(height: 16),
                     ],
 
@@ -477,37 +320,6 @@ class _PasswordSetupScreenState extends State<PasswordSetupScreen>
                           Text(
                             'Passwort einrichten',
                             style: const TextStyle(fontSize: 16),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Sicherheitshinweis
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.green[50],
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.green[200]!),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.shield,
-                            color: Colors.green[700],
-                            size: 16,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Ihr Passwort wird sicher verschlüsselt gespeichert.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.green[700],
-                              ),
-                            ),
                           ),
                         ],
                       ),

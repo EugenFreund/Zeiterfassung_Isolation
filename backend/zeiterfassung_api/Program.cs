@@ -499,6 +499,7 @@ try
     }
 
     app.UseAuthentication();
+    app.UseMiddleware<UserStatusMiddleware>();
     app.UseAuthorization();
 
     // Health Check Endpoints konfigurieren

@@ -1,5 +1,5 @@
 /// Model für das User-Profil
-/// 
+///
 /// Speichert die Benutzerdaten lokal verschlüsselt
 class UserProfile {
   final String userId;
@@ -20,11 +20,12 @@ class UserProfile {
     required this.createdAt,
   });
 
+  /// Gibt den vollen Namen zurück
+  String get fullName => '$firstName $lastName';
+
   /// Validiert die Pflichtfelder
   bool isValid() {
-    return userId.isNotEmpty && 
-           firstName.isNotEmpty && 
-           lastName.isNotEmpty;
+    return userId.isNotEmpty && firstName.isNotEmpty && lastName.isNotEmpty;
   }
 
   /// Konvertiert das Profil zu JSON für die Speicherung
@@ -62,7 +63,9 @@ class UserProfile {
       firstName: json['firstName'] as String,
       lastName: json['lastName'] as String,
       email: json['email'] as String?,
-      role: json['role'] as String? ?? 'user', // Standardrolle wenn nicht vorhanden
+      role:
+          json['role'] as String? ??
+          'user', // Standardrolle wenn nicht vorhanden
       isAdmin: json['isAdmin'] as bool? ?? false, // Standard: kein Admin
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
@@ -109,6 +112,14 @@ class UserProfile {
 
   @override
   int get hashCode {
-    return Object.hash(userId, firstName, lastName, email, role, isAdmin, createdAt);
+    return Object.hash(
+      userId,
+      firstName,
+      lastName,
+      email,
+      role,
+      isAdmin,
+      createdAt,
+    );
   }
 }

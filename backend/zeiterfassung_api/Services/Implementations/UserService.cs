@@ -167,7 +167,7 @@ public class UserService : IUserService
             // Benutzer aktualisieren
             user.PasswordHash = hashedPassword;
             user.PasswordResetRequired = true;
-            user.IsActivated = false; // Benutzer muss Passwort neu setzen
+            // user.IsActivated bleibt wie es ist - es steuert den Account-Status unabhängig vom Passwort-Reset
             user.PasswordResetAt = DateTime.UtcNow;
             user.UpdatedAt = DateTime.UtcNow;
 

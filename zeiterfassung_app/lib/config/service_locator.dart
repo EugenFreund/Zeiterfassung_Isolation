@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
+import 'app_logger.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../services/token_manager.dart';
@@ -18,7 +19,7 @@ import 'environment_config.dart';
 class ServiceLocator {
   static final GetIt _getIt = GetIt.instance;
   static bool _isInitialized = false;
-  static final Logger _logger = Logger();
+  static final Logger _logger = AppLogger.create();
 
   /// Gibt die GetIt-Instanz zurück
   static GetIt get instance => _getIt;
@@ -71,7 +72,7 @@ class ServiceLocator {
     _logger.d('Registriere Core Services...');
 
     // Logger als Singleton registrieren
-    _getIt.registerSingleton<Logger>(Logger());
+    _getIt.registerSingleton<Logger>(AppLogger.create());
 
     // Secure Storage als Singleton registrieren
     _getIt.registerSingleton<FlutterSecureStorage>(

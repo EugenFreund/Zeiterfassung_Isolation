@@ -5,6 +5,8 @@ import '../models/auth_exception.dart';
 import '../services/auth_service.dart';
 import '../services/profile_service.dart';
 import '../utils/error_message_mapper.dart';
+import 'package:logger/logger.dart';
+import '../config/app_logger.dart';
 
 /// Provider für Authentifizierungs-Zustand
 ///
@@ -12,6 +14,7 @@ import '../utils/error_message_mapper.dart';
 class AuthStateNotifier extends ChangeNotifier {
   final AuthService _authService;
   final ProfileService _profileService;
+  final Logger _logger;
 
   AuthState _state = AuthState.initial();
   AuthState get state => _state;
@@ -19,8 +22,10 @@ class AuthStateNotifier extends ChangeNotifier {
   AuthStateNotifier({
     required AuthService authService,
     required ProfileService profileService,
+    Logger? logger,
   }) : _authService = authService,
-       _profileService = profileService;
+       _profileService = profileService,
+       _logger = logger ?? AppLogger.create();
 
   /// Initialisiert den Auth-State
   ///
@@ -105,7 +110,7 @@ class AuthStateNotifier extends ChangeNotifier {
 
       // Hole Benutzer-Claims aus dem JWT-Token für korrekte Rolle
       final userClaims = await _authService.getCurrentUserProfile();
-      
+
       // Erstelle lokales Profil mit Daten aus JWT-Token
       final profile = UserProfile(
         userId: response.userId,
@@ -119,7 +124,23 @@ class AuthStateNotifier extends ChangeNotifier {
 
       await _profileService.updateProfile(profile);
 
-      // Update State
+      // Prüfe ob Passwort-Setup erforderlich ist
+      if (response.needsPasswordReset) {
+        _logger.i(
+          'Auth: Passwort-Setup erforderlich. Wechsel zu AuthStep.passwordSetup',
+        );
+        _state = _state.copyWith(
+          isLoading: false,
+          currentStep: AuthStep.passwordSetup,
+          pendingUserId: response.userId,
+          pendingFirstName: firstName,
+          pendingLastName: lastName,
+        );
+        notifyListeners();
+        return;
+      }
+
+      // Update State für erfolgreichen Login
       _state = _state.copyWith(
         isAuthenticated: true,
         profile: profile,
@@ -127,72 +148,37 @@ class AuthStateNotifier extends ChangeNotifier {
         currentStep: AuthStep.authenticated,
       );
       notifyListeners();
-    } on AuthException catch (e) {
-      _state = _state.copyWith(
-        isLoading: false,
-        currentStep: AuthStep.welcome,
-        error: ErrorMessageMapper.getGenericErrorMessage(e),
+
+      _logger.i(
+        'Auth: Login erfolgreich für ${profile.fullName}. Wechsel zu AuthStep.authenticated',
       );
-      notifyListeners();
     } catch (e) {
+      final errorMessage = e.toString().toLowerCase();
+
+      _logger.w(
+        'Auth: Login fehlgeschlagen: $errorMessage. Wechsel zu AuthStep.welcome',
+      );
+
       _state = _state.copyWith(
         isLoading: false,
         currentStep: AuthStep.welcome,
-        error: 'Ein unerwarteter Fehler ist aufgetreten',
+        error: e is Exception
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Ein unerwarteter Fehler ist aufgetreten',
       );
       notifyListeners();
     }
   }
 
-  /// Verifiziert einen Benutzer über die Web API (Initial-Setup)
-  ///
-  /// Bei Erfolg wird zum Passwort-Setup navigiert
+  /// [DEPRECATED] Verifiziert einen Benutzer über die Web API
+  /// Wird durch konsolidierten Login-Flow ersetzt.
+  @Deprecated('Verwenden Sie loginUser')
   Future<void> verifyUser(
     String firstName,
     String lastName,
     String initialPassword,
   ) async {
-    try {
-      _state = _state.copyWith(
-        isLoading: true,
-        currentStep: AuthStep.verifying,
-        clearError: true,
-      );
-      notifyListeners();
-
-      // Verifiziere über Web API
-      final response = await _authService.verifyUser(
-        firstName,
-        lastName,
-        initialPassword,
-      );
-
-      // Speichere pending Daten für Passwort-Setup
-      _state = _state.copyWith(
-        isLoading: false,
-        currentStep: AuthStep.passwordSetup,
-        pendingUserId: response.userId,
-        pendingEmail:
-            null, // Email wird nicht von der Verify-Response bereitgestellt
-        pendingFirstName: firstName,
-        pendingLastName: lastName,
-      );
-      notifyListeners();
-    } on AuthException catch (e) {
-      _state = _state.copyWith(
-        isLoading: false,
-        currentStep: AuthStep.welcome,
-        error: ErrorMessageMapper.getGenericErrorMessage(e),
-      );
-      notifyListeners();
-    } catch (e) {
-      _state = _state.copyWith(
-        isLoading: false,
-        currentStep: AuthStep.welcome,
-        error: 'Ein unerwarteter Fehler ist aufgetreten',
-      );
-      notifyListeners();
-    }
+    return loginUser(firstName, lastName, initialPassword);
   }
 
   /// Setzt ein neues Passwort und erstellt das lokale Profil
@@ -237,6 +223,9 @@ class AuthStateNotifier extends ChangeNotifier {
       await _profileService.updateProfile(profile);
 
       // Update State
+      _logger.i(
+        'Auth: Passwort-Setup abgeschlossen. Wechsel zu AuthStep.authenticated',
+      );
       _state = _state.copyWith(
         isAuthenticated: true,
         profile: profile,

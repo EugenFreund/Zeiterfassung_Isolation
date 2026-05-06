@@ -11,7 +11,6 @@ import 'action_button.dart';
 import 'time_overview_screen.dart';
 import 'admin_screen.dart';
 import 'error_display_widget.dart';
-import 'session_expiry_handler.dart';
 import 'debug_screen.dart';
 import '../config/environment_config.dart';
 
@@ -22,8 +21,7 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen>
-    with TickerProviderStateMixin, SessionExpiryMixin {
+class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   TabController? _tabController;
   late final AuthService _authService;
   bool _isAdmin = false;
@@ -40,18 +38,14 @@ class _MainScreenState extends State<MainScreen>
     super.didChangeDependencies();
     if (!_isInitialized) {
       _authService = Provider.of<AuthService>(context, listen: false);
-      _checkUserRoleAndInitializeTabs();
 
-      // Starte Session-Überwachung für zusätzliche Sicherheit
-      setupSessionExpiryHandling(
-        onWarning: () {
-          // Optional: Zusätzliche Warnung für MainScreen
-        },
-        onExpired: () {
-          // Session abgelaufen - Benutzer zur Anmeldung weiterleiten
-          context.read<AuthStateNotifier>().logout();
-        },
-      );
+      // Nutze addPostFrameCallback um setState-Fehler während des Builds zu vermeiden
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _checkUserRoleAndInitializeTabs();
+          context.read<AppStateNotifier>().initialize();
+        }
+      });
 
       _isInitialized = true;
     }
@@ -60,7 +54,7 @@ class _MainScreenState extends State<MainScreen>
   /// Prüft die Benutzerrolle und initialisiert den TabController entsprechend
   void _checkUserRoleAndInitializeTabs() async {
     final wasAdmin = _isAdmin;
-    
+
     try {
       _isAdmin = await _authService.isCurrentUserAdmin();
     } catch (e) {
@@ -76,9 +70,9 @@ class _MainScreenState extends State<MainScreen>
         tabCount++;
       }
       _tabController = TabController(length: tabCount, vsync: this);
-      
-      // UI aktualisieren wenn sich die Tabs geändert haben
-      if (mounted && wasAdmin != _isAdmin) {
+
+      // UI aktualisieren um vom Spinner zu den Tabs zu wechseln
+      if (mounted) {
         setState(() {});
       }
     }
@@ -196,8 +190,8 @@ class _MainScreenState extends State<MainScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Zeige Fehler mit verbesserter Darstellung
-              if (state.error != null) ...[
+              // Zeige Fehler nur für Administratoren
+              if (_isAdmin && state.error != null) ...[
                 ErrorDisplayWidget(
                   error: state.error!,
                   displayType: ErrorDisplayType.banner,
@@ -249,7 +243,7 @@ class _MainScreenState extends State<MainScreen>
     try {
       await action();
     } catch (error) {
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       // Prüfe ob es sich um einen 401-Fehler handelt
       if (ErrorMessageMapper.requiresLogout(error)) {
@@ -333,10 +327,13 @@ class _MainScreenState extends State<MainScreen>
             ActionButton(
               title: ActionType.end.displayName,
               size: ButtonSize.medium,
-              onPressed: () => _handleActionWithErrorHandling(
-                context,
-                () => notifier.recordAction(ActionType.end),
-              ),
+              onPressed: () =>
+                  _handleActionWithErrorHandling(context, () async {
+                    // Wenn in Pause: Erst Pause beenden, dann Arbeit beenden
+                    // Dies verhindert den 400 Bad Request Fehler der API
+                    await notifier.recordAction(ActionType.pauseEnd);
+                    await notifier.recordAction(ActionType.end);
+                  }),
             ),
             const SizedBox(height: 16),
             ActionButton(

@@ -248,32 +248,6 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildStatCard(
-                title: 'Diese Woche',
-                value: '0', // Nicht von API bereitgestellt
-                icon: Icons.calendar_view_week,
-                color: Colors.orange,
-                subtitle: 'Zeiteinträge',
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildStatCard(
-                title: 'Passwort-Reset',
-                value: data.usersNeedingPasswordReset.toString(),
-                icon: Icons.warning,
-                color: data.usersNeedingPasswordReset > 0
-                    ? Colors.red
-                    : Colors.grey,
-                subtitle: 'Benutzer',
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -339,56 +313,26 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        Column(
+        Row(
           children: [
-            // Erste Zeile: 2 Karten
-            Row(
-              children: [
-                Expanded(
-                  child: _buildActionCard(
-                    title: 'Benutzer verwalten',
-                    subtitle: 'Alle Benutzer anzeigen',
-                    icon: Icons.people,
-                    color: Colors.blue,
-                    onTap: () => _navigateToUserManagement(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildActionCard(
-                    title: 'Benutzer hinzufügen',
-                    subtitle: 'Neuen Benutzer erstellen',
-                    icon: Icons.person_add,
-                    color: Colors.green,
-                    onTap: () => _showCreateUserDialog(),
-                  ),
-                ),
-              ],
+            Expanded(
+              child: _buildActionCard(
+                title: 'Benutzer verwalten',
+                subtitle: 'Alle Benutzer anzeigen',
+                icon: Icons.people,
+                color: Colors.blue,
+                onTap: () => _navigateToUserManagement(),
+              ),
             ),
-            const SizedBox(height: 12),
-            // Zweite Zeile: 2 Karten
-            Row(
-              children: [
-                Expanded(
-                  child: _buildActionCard(
-                    title: 'Passwort zurücksetzen',
-                    subtitle: 'Benutzerpasswort ändern',
-                    icon: Icons.lock_reset,
-                    color: Colors.orange,
-                    onTap: () => _showPasswordResetDialog(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildActionCard(
-                    title: 'Systemeinstellungen',
-                    subtitle: 'Konfiguration anpassen',
-                    icon: Icons.settings,
-                    color: Colors.purple,
-                    onTap: () => _navigateToSettings(),
-                  ),
-                ),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildActionCard(
+                title: 'Benutzer hinzufügen',
+                subtitle: 'Neuen Benutzer erstellen',
+                icon: Icons.person_add,
+                color: Colors.green,
+                onTap: () => _showCreateUserDialog(),
+              ),
             ),
           ],
         ),
@@ -456,28 +400,6 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
     }
   }
 
-  /// Zeigt Dialog für Passwort-Reset
-  void _showPasswordResetDialog() {
-    // TODO: Dialog implementieren - wird in UserManagementScreen verfügbar sein
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.info, color: Colors.white),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Passwort-Reset ist in der Benutzerverwaltung verfügbar',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.blue,
-      ),
-    );
-  }
-
   /// Zeigt Dialog für Benutzer-Erstellung
   void _showCreateUserDialog() {
     showDialog(
@@ -487,28 +409,6 @@ class _AdminScreenState extends State<AdminScreen> with LoadingStateMixin {
           // Dashboard-Daten neu laden nach Benutzer-Erstellung
           _loadAdminData();
         },
-      ),
-    );
-  }
-
-  /// Navigation zu Systemeinstellungen
-  void _navigateToSettings() {
-    // TODO: Navigation implementieren
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.construction, color: Colors.white),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Systemeinstellungen werden in einer späteren Version implementiert',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.orange,
       ),
     );
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/auth_exception.dart';
 import '../models/auth_error_type.dart';
 import '../models/api_exception.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_state_notifier.dart';
 
 /// Zentraler Error Handler für die gesamte App
 /// Bietet einheitliche Fehlerbehandlung und Benutzer-Feedback
@@ -93,6 +95,7 @@ class ErrorHandler {
     dynamic error, {
     VoidCallback? onRetry,
     String? customMessage,
+    bool showIcon = true,
   }) {
     final message = customMessage ?? _getErrorMessage(error);
 
@@ -102,12 +105,14 @@ class ErrorHandler {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              _getErrorIcon(error),
-              size: 64,
-              color: Colors.red.withValues(alpha: 0.7),
-            ),
-            const SizedBox(height: 16),
+            if (showIcon) ...[
+              Icon(
+                _getErrorIcon(error),
+                size: 64,
+                color: Colors.red.withValues(alpha: 0.7),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               message,
               textAlign: TextAlign.center,
@@ -279,11 +284,13 @@ class AdminErrorHandler extends ErrorHandler {
     dynamic error, {
     VoidCallback? onRetry,
     String? customMessage,
+    bool showIcon = true,
   }) {
     return ErrorHandler.buildErrorWidget(
       error,
       onRetry: onRetry,
       customMessage: customMessage,
+      showIcon: showIcon,
     );
   }
 
@@ -334,26 +341,10 @@ class AdminErrorHandler extends ErrorHandler {
 
   /// Navigiert zur Login-Seite
   static void _navigateToLogin(BuildContext context) {
-    // TODO: Implementiere Navigation zur Login-Seite
-    // Navigator.of(context).pushNamedAndRemoveUntil(
-    //   '/login',
-    //   (route) => false,
-    // );
-    
-    // Fallback: Zeige SnackBar mit Anweisung
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.info, color: Colors.white),
-            SizedBox(width: 8),
-            Text('Bitte melden Sie sich erneut an'),
-          ],
-        ),
-        backgroundColor: Colors.blue,
-        duration: Duration(seconds: 5),
-      ),
-    );
+    // Triggert den Logout-Prozess im AuthStateNotifier
+    // Dies setzt den State auf "nicht authentifiziert" und der AppNavigator
+    // wechselt automatisch zum Login-Screen
+    Provider.of<AuthStateNotifier>(context, listen: false).logout();
   }
 }
 

@@ -1,9 +1,5 @@
 /// Enum für Passwortstärke
-enum PasswordStrength {
-  weak,
-  medium,
-  strong,
-}
+enum PasswordStrength { weak, medium, strong }
 
 /// Ergebnis der Passwort-Validierung
 class ValidationResult {
@@ -19,11 +15,7 @@ class ValidationResult {
 
   /// Erstellt ein erfolgreiches Validierungsergebnis
   factory ValidationResult.success(PasswordStrength strength) {
-    return ValidationResult(
-      isValid: true,
-      errors: [],
-      strength: strength,
-    );
+    return ValidationResult(isValid: true, errors: [], strength: strength);
   }
 
   /// Erstellt ein fehlgeschlagenes Validierungsergebnis
@@ -37,7 +29,7 @@ class ValidationResult {
 }
 
 /// Utility-Klasse für Passwort-Validierung
-/// 
+///
 /// Validiert Passwortstärke nach folgenden Kriterien:
 /// - Mindestens 8 Zeichen
 /// - Groß- und Kleinbuchstaben
@@ -57,6 +49,10 @@ class PasswordValidator {
 
     if (!hasNumbers(password)) {
       errors.add('Das Passwort muss mindestens eine Zahl enthalten');
+    }
+
+    if (!hasSpecialCharacters(password)) {
+      errors.add('Das Passwort muss mindestens ein Sonderzeichen enthalten');
     }
 
     if (errors.isNotEmpty) {
@@ -83,6 +79,11 @@ class PasswordValidator {
   /// Prüft ob das Passwort mindestens eine Zahl enthält
   static bool hasNumbers(String password) {
     return password.contains(RegExp(r'[0-9]'));
+  }
+
+  /// Prüft ob das Passwort Sonderzeichen enthält
+  static bool hasSpecialCharacters(String password) {
+    return password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'));
   }
 
   /// Gibt Feedback zur Passwortstärke zurück
@@ -115,7 +116,7 @@ class PasswordValidator {
     // Zeichenvielfalt
     if (hasMixedCase(password)) score++;
     if (hasNumbers(password)) score++;
-    if (_hasSpecialCharacters(password)) score++;
+    if (hasSpecialCharacters(password)) score++;
 
     // Bewertung
     if (score >= 5) {
@@ -125,10 +126,5 @@ class PasswordValidator {
     } else {
       return PasswordStrength.weak;
     }
-  }
-
-  /// Prüft ob das Passwort Sonderzeichen enthält
-  static bool _hasSpecialCharacters(String password) {
-    return password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'));
   }
 }

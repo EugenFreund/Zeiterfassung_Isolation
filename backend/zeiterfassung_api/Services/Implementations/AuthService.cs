@@ -37,63 +37,13 @@ public class AuthService : IAuthService
     }
 
     /// <summary>
-    /// Verifiziert einen Benutzer mit Vor-/Nachname und initialem Passwort
+    /// [DEPRECATED] Verifiziert einen Benutzer mit Vor-/Nachname und initialem Passwort
+    /// Wird durch konsolidierten LoginAsync ersetzt.
     /// </summary>
+    [Obsolete("Verwenden Sie LoginAsync. Der Login-Prozess wurde konsolidiert.")]
     public async Task<AuthResult> VerifyUserAsync(string firstName, string lastName, string initialPassword)
     {
-        try
-        {
-            _logger.LogInformation("Benutzerverifikation gestartet für {FirstName} {LastName}", firstName, lastName);
-
-            if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(initialPassword))
-            {
-                _logger.LogWarning("Ungültige Eingabedaten bei Benutzerverifikation");
-                return AuthResult.Failure("Vor- und Nachname sowie Passwort sind erforderlich");
-            }
-
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.FirstName == firstName && u.LastName == lastName);
-
-            if (user == null)
-            {
-                _logger.LogWarning("Benutzer {FirstName} {LastName} nicht gefunden", firstName, lastName);
-                return AuthResult.Failure("Benutzer nicht gefunden");
-            }
-
-            if (user.IsActivated && !user.PasswordResetRequired)
-            {
-                _logger.LogWarning("Benutzer {UserId} ist bereits aktiviert", user.Id);
-                return AuthResult.Failure("Benutzer ist bereits aktiviert. Verwenden Sie die Login-Funktion");
-            }
-
-            if (!PasswordSecurityService.VerifyPassword(initialPassword, user.PasswordHash))
-            {
-                _logger.LogWarning("Ungültiges initiales Passwort für Benutzer {UserId}", user.Id);
-                
-                await _auditService.LogAuthenticationEventAsync(
-                    AuditOperations.UserVerification, 
-                    user.Id, 
-                    $"{user.FirstName} {user.LastName}", 
-                    false, 
-                    failureReason: "Invalid password");
-                
-                return AuthResult.Failure("Ungültiges Passwort");
-            }
-
-            await _auditService.LogAuthenticationEventAsync(
-                AuditOperations.UserVerification, 
-                user.Id, 
-                $"{user.FirstName} {user.LastName}", 
-                true);
-
-            _logger.LogInformation("Benutzerverifikation erfolgreich für {UserId}", user.Id);
-            return AuthResult.Success(string.Empty, user, DateTime.UtcNow);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Fehler bei Benutzerverifikation für {FirstName} {LastName}", firstName, lastName);
-            return AuthResult.Failure("Ein Fehler ist aufgetreten. Bitte versuchen Sie es später erneut");
-        }
+        return await LoginAsync(firstName, lastName, initialPassword);
     }
 
     /// <summary>
@@ -122,8 +72,8 @@ public class AuthService : IAuthService
 
             if (!user.IsActivated)
             {
-                _logger.LogWarning("Login-Versuch für nicht aktivierten Benutzer {UserId}", user.Id);
-                return AuthResult.Failure("Benutzer ist nicht aktiviert. Bitte verwenden Sie zunächst die Verifikation");
+                _logger.LogWarning("Login-Versuch für deaktivierten Benutzer {UserId}", user.Id);
+                return AuthResult.Failure("Dieses Benutzerkonto ist deaktiviert. Bitte kontaktieren Sie Ihren Administrator.");
             }
 
             if (!PasswordSecurityService.VerifyPassword(password, user.PasswordHash))
@@ -140,10 +90,14 @@ public class AuthService : IAuthService
                 return AuthResult.Failure("Ungültige Anmeldedaten");
             }
 
+            // Prüfe ob Passwort geändert werden MUSS (Erstanmeldung oder Admin-Reset)
             if (PasswordSecurityService.IsPasswordResetRequired(user))
             {
-                _logger.LogInformation("Passwort-Reset erforderlich für Benutzer {UserId}", user.Id);
-                return AuthResult.Failure("Passwort-Reset erforderlich. Bitte setzen Sie ein neues Passwort");
+                _logger.LogInformation("Passwort-Reset erforderlich für Benutzer {UserId} (Initial oder ResetRequired)", user.Id);
+                
+                // Wir geben Erfolg zurück, aber markieren dass ein Reset nötig ist.
+                // In diesem Fall wird KEIN JWT-Token ausgestellt.
+                return AuthResult.Success(string.Empty, user, DateTime.UtcNow, needsPasswordReset: true);
             }
 
             user.LastLogin = DateTime.UtcNow;
@@ -222,6 +176,55 @@ public class AuthService : IAuthService
         {
             _logger.LogError(ex, "Fehler bei Passwort-Update für Benutzer {UserId}", userId);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Generiert ein neues JWT-Token basierend auf einem bestehenden gültigen Token
+    /// </summary>
+    public async Task<AuthResult> RefreshTokenAsync(string token)
+    {
+        try
+        {
+            _logger.LogInformation("Token-Refresh angefordert");
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return AuthResult.Failure("Token ist erforderlich");
+            }
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var jwtToken = tokenHandler.ReadJwtToken(token);
+
+            // Benutzer-ID aus dem Token extrahieren
+            var userId = jwtToken.Claims.FirstOrDefault(c => c.Type == "user_id")?.Value ??
+                         jwtToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub)?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                _logger.LogWarning("Ungültiges Token: Keine Benutzer-ID gefunden");
+                return AuthResult.Failure("Ungültiges Token");
+            }
+
+            // Benutzer in Datenbank suchen und Status prüfen
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null || !user.IsActivated)
+            {
+                _logger.LogWarning("Token-Refresh für inaktiven oder nicht existierenden Benutzer {UserId} abgelehnt", userId);
+                return AuthResult.Failure("Benutzer ist nicht aktiv");
+            }
+
+            // Neues Token generieren
+            var newToken = await GenerateJwtTokenAsync(user);
+            var expiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpirationInMinutes);
+
+            _logger.LogInformation("Token erfolgreich erneuert für Benutzer {UserId}", userId);
+            return AuthResult.Success(newToken, user, expiresAt);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Fehler beim Token-Refresh");
+            return AuthResult.Failure("Token-Refresh fehlgeschlagen");
         }
     }
 

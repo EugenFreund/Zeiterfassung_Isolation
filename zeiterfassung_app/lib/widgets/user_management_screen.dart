@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/admin_user.dart';
 import '../models/update_user_request.dart';
+import 'package:logger/logger.dart';
+import '../config/service_locator.dart';
 
 import '../providers/auth_state_notifier.dart';
 import '../services/admin_service.dart';
@@ -29,6 +31,7 @@ class _UserManagementScreenState extends State<UserManagementScreen>
   late final AuthService _authService;
   final TextEditingController _searchController = TextEditingController();
   late final AdminService _adminService;
+  final Logger _logger = ServiceLocator.get<Logger>();
 
   List<AdminUser> _allUsers = [];
   List<AdminUser> _filteredUsers = [];
@@ -630,23 +633,28 @@ class _UserManagementScreenState extends State<UserManagementScreen>
 
   /// Zeigt Dialog für Passwort-Reset
   void _showPasswordResetDialog(AdminUser user) {
-    print('DEBUG: _showPasswordResetDialog called for user: ${user.fullName}');
+    _logger.d(
+      'DEBUG: _showPasswordResetDialog called for user: ${user.fullName}',
+    );
     try {
       showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (BuildContext context) {
-          print('DEBUG: Building PasswordResetDialog');
+          _logger.d('DEBUG: Building PasswordResetDialog');
           return PasswordResetDialog(
             users: [user], // Nur den ausgewählten Benutzer anzeigen
             onResetPassword: _performPasswordReset,
           );
         },
       );
-      print('DEBUG: showDialog completed');
+      _logger.d('DEBUG: showDialog completed');
     } catch (e, stackTrace) {
-      print('DEBUG: Error in _showPasswordResetDialog: $e');
-      print('DEBUG: StackTrace: $stackTrace');
+      _logger.e(
+        'DEBUG: Error in _showPasswordResetDialog',
+        error: e,
+        stackTrace: stackTrace,
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Fehler beim Öffnen des Dialogs: $e'),

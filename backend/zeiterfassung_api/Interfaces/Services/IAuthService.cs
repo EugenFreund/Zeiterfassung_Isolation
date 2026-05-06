@@ -34,6 +34,13 @@ public interface IAuthService
     Task<bool> SetPasswordAsync(string userId, string newPassword);
 
     /// <summary>
+    /// Generiert ein neues JWT-Token basierend auf einem bestehenden gültigen Token
+    /// </summary>
+    /// <param name="token">Das aktuelle, noch gültige JWT-Token</param>
+    /// <returns>AuthResult mit dem neuen Token</returns>
+    Task<AuthResult> RefreshTokenAsync(string token);
+
+    /// <summary>
     /// Generiert ein JWT-Token für einen Benutzer
     /// </summary>
     /// <param name="user">Benutzer für den das Token generiert wird</param>
@@ -72,16 +79,22 @@ public class AuthResult
     public DateTime? ExpiresAt { get; set; }
 
     /// <summary>
+    /// Gibt an, ob ein Passwort-Reset erforderlich ist
+    /// </summary>
+    public bool NeedsPasswordReset { get; set; }
+
+    /// <summary>
     /// Erstellt ein erfolgreiches AuthResult
     /// </summary>
-    public static AuthResult Success(string token, User user, DateTime expiresAt)
+    public static AuthResult Success(string token, User user, DateTime expiresAt, bool needsPasswordReset = false)
     {
         return new AuthResult
         {
             IsSuccess = true,
             Token = token,
             User = user,
-            ExpiresAt = expiresAt
+            ExpiresAt = expiresAt,
+            NeedsPasswordReset = needsPasswordReset
         };
     }
 
